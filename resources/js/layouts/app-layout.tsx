@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react';
 
 import FolhaConta from '@/components/folha-conta';
 import Abas from '@/components/ui/abas';
+import { Aviso } from '@/components/ui/aviso';
 import { rumo } from '@/lib/navegacao';
 import type { SharedData } from '@/types';
 
@@ -22,7 +23,7 @@ interface AppLayoutProps {
  * As barras são `sticky`: ficam presas à coluna e já reservam o próprio espaço.
  */
 export default function AppLayout({ children, voltar, rodape, painel = false }: AppLayoutProps) {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, flash } = usePage<SharedData>().props;
     const [conta, setConta] = useState(false);
     const miolo = painel ? 'lg:mx-auto lg:w-full lg:max-w-6xl lg:px-8' : '';
     const largo = painel ? 'lg:max-w-none lg:border-x-0' : '';
@@ -82,6 +83,11 @@ export default function AppLayout({ children, voltar, rodape, painel = false }: 
                     tabIndex={-1}
                     className={`@container flex-1 px-(--margem) pt-5 pb-8 outline-none ${miolo}`}
                 >
+                    {flash.entrou && (
+                        <Aviso tom="info" role="status" className="mb-4">
+                            Você entrou como {flash.entrou}, conta de demonstração.
+                        </Aviso>
+                    )}
                     {children}
                 </main>
 

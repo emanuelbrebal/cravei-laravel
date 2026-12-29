@@ -6,11 +6,11 @@ import RifaShow from '@/pages/rifas/show';
 import type { NumeroRifa } from '@/types/rifa';
 
 let papel: 'comprador' | 'organizador' | null = 'comprador';
-const post = vi.hoisted(() => vi.fn());
+const { post, on } = vi.hoisted(() => ({ post: vi.fn(), on: vi.fn(() => () => {}) }));
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
-    router: { post },
+    router: { post, on },
     usePage: () => ({
         url: '/rifas/1',
         props: {
@@ -96,7 +96,7 @@ describe('página da rifa', () => {
         render(tela(gerar(1000, [777])));
 
         await achar(user, '777');
-        expect(screen.getByRole('button', { name: 'Número 777, vendido' })).toHaveClass('achado');
+        expect(screen.getByRole('button', { name: 'Número 0777, vendido' })).toHaveClass('achado');
         expect(
             screen.getByText('0777 já foi vendido. Livre mais perto: 0776.'),
         ).toBeInTheDocument();
@@ -104,7 +104,7 @@ describe('página da rifa', () => {
 
         await user.keyboard('{Enter}');
         expect(escolhidos()).toEqual(['0776']);
-        expect(screen.getByRole('button', { name: 'Número 776' })).toHaveFocus();
+        expect(screen.getByRole('button', { name: 'Número 0776' })).toHaveFocus();
     });
 
     it('diz se o número está livre, se é seu e se não existe', async () => {
@@ -122,17 +122,17 @@ describe('página da rifa', () => {
     it('o limite de 20 vale para a escolha inteira, não por faixa', async () => {
         const user = userEvent.setup();
         window.sessionStorage.setItem(
-            'cravei:escolha:1',
+            'cravei:escolha:1:1',
             JSON.stringify(Array.from({ length: 19 }, (_, i) => i + 1)),
         );
         render(tela(gerar(1000)));
 
         await user.click(screen.getByRole('button', { name: /^101–200/ }));
-        await user.click(screen.getByRole('button', { name: 'Número 101' }));
-        await user.click(screen.getByRole('button', { name: 'Número 102' }));
+        await user.click(screen.getByRole('button', { name: 'Número 0101' }));
+        await user.click(screen.getByRole('button', { name: 'Número 0102' }));
 
         expect(escolhidos()).toHaveLength(20);
-        expect(screen.getByRole('button', { name: 'Número 102' })).toHaveAttribute(
+        expect(screen.getByRole('button', { name: 'Número 0102' })).toHaveAttribute(
             'aria-pressed',
             'false',
         );
@@ -140,7 +140,7 @@ describe('página da rifa', () => {
     });
 
     it('número guardado que foi vendido sai da escolha, com aviso', () => {
-        window.sessionStorage.setItem('cravei:escolha:1', '[5,250]');
+        window.sessionStorage.setItem('cravei:escolha:1:1', '[5,250]');
         render(tela(gerar(1000, [5])));
 
         expect(escolhidos()).toEqual(['0250']);
@@ -151,7 +151,7 @@ describe('página da rifa', () => {
 
     it('tirar uma ficha leva o foco à vizinha', async () => {
         const user = userEvent.setup();
-        window.sessionStorage.setItem('cravei:escolha:1', '[5,6]');
+        window.sessionStorage.setItem('cravei:escolha:1:1', '[5,6]');
         render(tela(gerar(1000)));
 
         await user.click(screen.getByRole('button', { name: /^Tirar o ?0005$/ }));
@@ -164,7 +164,7 @@ describe('página da rifa', () => {
         const user = userEvent.setup();
         render(tela(gerar(25)));
 
-        await user.click(screen.getByRole('button', { name: 'Número 4' }));
+        await user.click(screen.getByRole('button', { name: 'Número 04' }));
         expect(escolhidos()).toEqual(['04']);
         expect(screen.getByRole('link', { name: 'Entrar para comprar' })).toHaveAttribute(
             'data-dados',
@@ -178,11 +178,65 @@ describe('página da rifa', () => {
 
         expect(screen.getByText('Esta rifa é sua')).toBeInTheDocument();
         expect(screen.queryByText(/Entrar/)).toBeNull();
-        expect(screen.getByRole('button', { name: 'Número 4' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Número 04' })).toBeDisabled();
         expect(screen.getByRole('link', { name: /^Voltar para ?Minhas rifas$/ })).toHaveAttribute(
             'href',
             '/minhas-rifas',
         );
+    });
+
+    it('a escolha de visitante passa para o comprador que entrar, e só uma vez', () => {
+        window.sessionStorage.setItem('cravei:escolha:1:visitante', '[4,5]');
+        render(tela(gerar(25)));
+
+        expect(escolhidos()).toEqual(['04', '05']);
+        expect(window.sessionStorage.getItem('cravei:escolha:1:visitante')).toBeNull();
+        expect(window.sessionStorage.getItem('cravei:escolha:1:1')).toBe('[4,5]');
+    });
+
+    it('a escolha de uma conta não aparece em outra', () => {
+        window.sessionStorage.setItem('cravei:escolha:1:99', '[4,5]');
+        render(tela(gerar(25)));
+        expect(screen.queryByRole('list', { name: 'Números escolhidos' })).toBeNull();
+    });
+
+    it('conta que não compra ignora e apaga a escolha de visitante', () => {
+        papel = 'organizador';
+        window.sessionStorage.setItem('cravei:escolha:1:visitante', '[4]');
+        render(tela(gerar(25)));
+
+        expect(screen.getByRole('button', { name: 'Número 04' })).toHaveAttribute(
+            'aria-pressed',
+            'false',
+        );
+        expect(window.sessionStorage.getItem('cravei:escolha:1:visitante')).toBeNull();
+    });
+
+    it.each([
+        [419, /Sua sessão expirou\. Entre de novo/],
+        [500, /O servidor falhou/],
+        [null, /Sem conexão/],
+    ])('falha %s ao comprar tem texto próprio e mantém a escolha', async (status, texto) => {
+        const user = userEvent.setup();
+        window.sessionStorage.setItem('cravei:escolha:1:1', '[4]');
+        const ouvintes: Record<string, (e: unknown) => void> = {};
+        on.mockImplementation(((nome: string, f: (e: unknown) => void) => {
+            ouvintes[nome] = f;
+            return () => {};
+        }) as never);
+        const evento = { preventDefault: vi.fn(), detail: { response: { status } } };
+        post.mockImplementation((_url, _dados, opcoes) => {
+            ouvintes[status ? 'invalid' : 'exception'](evento);
+            opcoes.onFinish();
+        });
+        render(tela(gerar(25)));
+
+        await user.click(screen.getByRole('button', { name: 'Comprar' }));
+        await user.click(screen.getByRole('button', { name: 'Confirmar compra' }));
+
+        expect(screen.getByRole('alert')).toHaveTextContent(texto);
+        expect(evento.preventDefault).toHaveBeenCalled();
+        expect(escolhidos()).toEqual(['04']);
     });
 
     it('comprar sem número explica em vez de ficar mudo', async () => {

@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, CalendarDays, Users } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -15,6 +15,8 @@ import { useSelecao } from '@/hooks/use-selecao';
 import AppLayout from '@/layouts/app-layout';
 import { indiceDaFaixa, livreMaisPerto, montarFaixas, TAMANHO_DA_FAIXA } from '@/lib/faixas';
 import { formatarMoeda, formatarNumero, formatarSorteio } from '@/lib/format';
+import { guardar } from '@/lib/guardados';
+import { ouvirFalha } from '@/lib/navegacao';
 import type { SharedData } from '@/types';
 import type { NumeroRifa, RifaDetalhe } from '@/types/rifa';
 
@@ -30,18 +32,27 @@ export default function RifaShow({ rifa, numeros, limite, pode_comprar, dono }: 
     const { auth } = usePage<SharedData>().props;
     const visitante = auth.user === null;
     const escolhe = pode_comprar || visitante;
+    const deVisitante = `escolha:${rifa.id}:visitante`;
 
     const { selecionados, alternar, limpar, manter, limiteAtingido } = useSelecao(
         limite,
-        `escolha:${rifa.id}`,
+        // Cada conta tem a sua escolha; a de visitante passa para o comprador que entrar.
+        visitante ? deVisitante : pode_comprar ? `escolha:${rifa.id}:${auth.user?.id}` : undefined,
+        pode_comprar ? deVisitante : undefined,
     );
+    useEffect(() => {
+        if (escolhe) return;
+        // Entrou com conta que não compra: a escolha de visitante não serve mais.
+        limpar();
+        guardar(deVisitante, null);
+    }, [escolhe, limpar, deVisitante]);
     const escolhidos = useMemo(() => [...selecionados].sort((a, b) => a - b), [selecionados]);
     const [folha, setFolha] = useState(false);
     const [comprados, setComprados] = useState<number[] | null>(null);
     const [processando, setProcessando] = useState(false);
     const enviando = useRef(false); // trava duplo clique antes do re-render
     const [aviso, setAviso] = useState('');
-    const [erro, setErro] = useState('');
+    const [erro, setErro] = useState<ReactNode>('');
 
     const nome = useCallback((n: number) => formatarNumero(n, rifa.total), [rifa.total]);
 
@@ -145,6 +156,7 @@ export default function RifaShow({ rifa, numeros, limite, pode_comprar, dono }: 
         enviando.current = true;
         setProcessando(true);
         let respondeu = false;
+        const falha = ouvirFalha();
         router.post(
             `/rifas/${rifa.id}/comprar`,
             { numeros: escolhidos },
@@ -152,22 +164,42 @@ export default function RifaShow({ rifa, numeros, limite, pode_comprar, dono }: 
                 preserveScroll: true,
                 onSuccess: (pagina) => {
                     respondeu = true;
-                    setComprados((pagina.props as unknown as SharedData).flash.numeros_comprados);
+                    const feitos = (pagina.props as unknown as SharedData).flash.numeros_comprados;
+                    if (feitos.length === 0) return; // a sessão caiu e a resposta foi a tela de entrar
+                    setComprados(feitos);
                     limpar();
                 },
                 onError: (erros) => {
                     respondeu = true;
                     setFolha(false);
-                    // Se foi conflito, o aviso de "acabou de ser vendido" já diz quais números.
                     setErro(`Nada foi comprado. ${erros.compra ?? Object.values(erros)[0] ?? ''}`);
                 },
                 onFinish: () => {
                     enviando.current = false;
                     setProcessando(false);
-                    if (!respondeu) {
-                        setFolha(false);
+                    const status = falha.parar();
+                    if (respondeu) return;
+                    setFolha(false);
+                    if (status === 419) {
                         setErro(
-                            'O servidor não respondeu. Veja Minhas cotas antes de tentar de novo.',
+                            <>
+                                Sua sessão expirou.{' '}
+                                <Link
+                                    href={`/login?rifa=${rifa.id}`}
+                                    className="font-semibold underline underline-offset-2"
+                                >
+                                    Entre de novo
+                                </Link>
+                                . Sua escolha fica guardada.
+                            </>,
+                        );
+                    } else if (status) {
+                        setErro(
+                            'O servidor falhou. Veja em Minhas cotas se a compra entrou antes de tentar de novo.',
+                        );
+                    } else {
+                        setErro(
+                            'Sem conexão. Veja em Minhas cotas se a compra entrou antes de tentar de novo.',
                         );
                     }
                 },
@@ -186,7 +218,8 @@ export default function RifaShow({ rifa, numeros, limite, pode_comprar, dono }: 
             )}
             {(erro || aviso) && (
                 <AvisoDaBarra tom={erro ? 'erro' : 'info'}>
-                    {erro && aviso ? `Nada foi comprado. ${aviso}` : erro || aviso}
+                    {erro || aviso}
+                    {erro && aviso ? ' Sua escolha foi atualizada.' : ''}
                 </AvisoDaBarra>
             )}
             {resultado && (
@@ -270,7 +303,7 @@ export default function RifaShow({ rifa, numeros, limite, pode_comprar, dono }: 
                         <div className="flex min-w-32 flex-1 flex-col items-start gap-2">
                             <h1
                                 id="titulo-rifa"
-                                className="font-display-wide text-2xl leading-none break-words text-grafite @md:text-3xl"
+                                className="font-display-wide text-2xl leading-none wrap-anywhere text-grafite @md:text-3xl"
                             >
                                 {rifa.titulo}
                             </h1>
@@ -278,7 +311,7 @@ export default function RifaShow({ rifa, numeros, limite, pode_comprar, dono }: 
                                 {formatarMoeda(rifa.preco)}
                                 <span className="font-medium"> /número</span>
                             </p>
-                            <p className="text-sm">
+                            <p className="text-sm wrap-anywhere">
                                 <span className="sr-only">Prêmio: </span>
                                 {rifa.premiacao}
                             </p>
@@ -453,7 +486,7 @@ function Dado({
                 </span>
                 {termo}
             </dt>
-            <dd className="min-w-0 font-medium break-words text-grafite">{children}</dd>
+            <dd className="min-w-0 font-medium wrap-anywhere text-grafite">{children}</dd>
         </div>
     );
 }

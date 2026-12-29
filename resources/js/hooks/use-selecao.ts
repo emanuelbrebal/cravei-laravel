@@ -7,11 +7,15 @@ const doGuardado = (chave: string | undefined, limite: number): number[] => {
     return Array.isArray(lido) ? lido.filter((n) => Number.isInteger(n)).slice(0, limite) : [];
 };
 
-/** Seleção de números com limite. Com `chave`, sobrevive a recarregar, sair da tela e entrar na conta. */
-export function useSelecao(limite: number, chave?: string) {
-    const [selecionados, setSelecionados] = useState<ReadonlySet<number>>(
-        () => new Set(doGuardado(chave, limite)),
-    );
+/**
+ * Seleção de números com limite. Com `chave`, sobrevive a recarregar e a sair da tela.
+ * `herdarDe` é a chave de quando a pessoa ainda não tinha entrado: vale mais que a guardada na conta, e some.
+ */
+export function useSelecao(limite: number, chave?: string, herdarDe?: string) {
+    const [selecionados, setSelecionados] = useState<ReadonlySet<number>>(() => {
+        const herdados = doGuardado(herdarDe, limite);
+        return new Set(herdados.length > 0 ? herdados : doGuardado(chave, limite));
+    });
     const [limiteAtingido, setLimiteAtingido] = useState(false);
     const atual = useRef(selecionados); // dois toques antes do próximo render contam os dois
 
@@ -23,6 +27,10 @@ export function useSelecao(limite: number, chave?: string) {
     useEffect(() => {
         if (chave) guardar(chave, selecionados.size > 0 ? [...selecionados] : null);
     }, [chave, selecionados]);
+
+    useEffect(() => {
+        if (herdarDe) guardar(herdarDe, null);
+    }, [herdarDe]);
 
     const alternar = useCallback(
         (numero: number) => {

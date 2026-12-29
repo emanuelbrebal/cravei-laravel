@@ -11,7 +11,8 @@ export interface SharedData {
     flash: {
         success: string | null;
         numeros_comprados: number[];
-        numeros_indisponiveis: number[];
+        /** Nome da conta de demonstração em que a pessoa acabou de entrar com um toque. */
+        entrou: string | null;
     };
     [key: string]: unknown;
 }

@@ -22,11 +22,9 @@ const VAZIO = {
 };
 type Rascunho = typeof VAZIO;
 
-const RASCUNHO = 'rascunho-rifa';
-
 /** Só os campos de texto conhecidos; a foto nunca é guardada. */
-function lerRascunho(): Rascunho {
-    const lido = lerGuardado(RASCUNHO);
+function lerRascunho(chave: string): Rascunho {
+    const lido = lerGuardado(chave);
     const campos = Object.keys(VAZIO) as (keyof Rascunho)[];
     return campos.reduce((rascunho, campo) => {
         const valor = (lido as Partial<Rascunho> | null)?.[campo];
@@ -37,9 +35,11 @@ function lerRascunho(): Rascunho {
 const temAlgo = (rascunho: Rascunho) => Object.values(rascunho).some((valor) => valor !== '');
 
 export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
-    const { demo } = usePage<SharedData>().props;
+    const { auth, demo } = usePage<SharedData>().props;
     const largo = useTelaLarga();
-    const [inicial] = useState(lerRascunho);
+    // Por conta: se a sessão cair e outra pessoa entrar nesta aba, o rascunho não passa para ela.
+    const chave = `rascunho-rifa:${auth.user?.id}`;
+    const [inicial] = useState(() => lerRascunho(chave));
     const [recuperado, setRecuperado] = useState(() => temAlgo(inicial));
     const form = useForm<Rascunho & { imagem: File | null }>({ ...inicial, imagem: null });
     const { data } = form;
@@ -48,8 +48,8 @@ export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
     useEffect(() => {
         const texto = { ...data, imagem: undefined };
         delete texto.imagem;
-        guardar(RASCUNHO, temAlgo(texto) ? texto : null);
-    }, [data]);
+        guardar(chave, temAlgo(texto) ? texto : null);
+    }, [chave, data]);
 
     const descartar = () => {
         form.setData({ ...VAZIO, imagem: null });
@@ -63,7 +63,7 @@ export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
         if (form.processing) return;
         form.post('/rifas', {
             forceFormData: true,
-            onSuccess: () => guardar(RASCUNHO, null),
+            onSuccess: () => guardar(chave, null),
         });
     };
 
