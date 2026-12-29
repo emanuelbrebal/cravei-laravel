@@ -21,6 +21,7 @@
     --color-grafite: #212121;
     --color-grafite-2: #2b2b2b;
     --color-papel: #f3f1f1;
+    --color-mesa: #dedad8; /* o que fica fora da coluna no computador */
     --color-branco: #ffffff;
     --color-verde: #1dc886;
     --color-verde-escuro: #0faf72;
@@ -52,12 +53,19 @@
     --shadow-dura-azul: 3px 3px 0 0 var(--color-grafite);
 
     --ease-pop: cubic-bezier(0.2, 0.9, 0.3, 1.3);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 :root {
     --borda: 2px;
     /* raio das meias-luas do picote */
     --picote: 10px;
+    /* altura do canhoto embaixo do bilhete */
+    --canhoto: 3.5rem;
+    /* Coluna do app: 460 px, crescendo junto se a pessoa aumenta a letra. Usada pela coluna e pelas folhas. */
+    --app-width: 28.75rem;
+    /* Margem lateral da coluna: não engole a tela quando a letra é grande. */
+    --margem: min(1rem, 5vw);
 }
 
 html {
@@ -68,6 +76,29 @@ html {
 
 body {
     font-family: var(--font-sans);
+}
+
+/* Foco por teclado não para embaixo das barras fixas. */
+html:has(.casca-app) {
+    scroll-padding: 6rem 0 9rem;
+}
+
+/* Tela baixa (celular deitado, letra grande): o topo rola junto e sobra altura para o conteúdo. */
+@media (height < 32rem) {
+    .casca-app .barra-topo {
+        position: relative;
+    }
+
+    html:has(.casca-app) {
+        scroll-padding-top: 1rem;
+    }
+}
+
+button,
+a,
+input,
+label {
+    touch-action: manipulation;
 }
 
 /* Foco visível padrão: azul sobre claro; verde em superfícies escuras. */
@@ -86,7 +117,7 @@ body {
 .landing {
     background-color: var(--color-grafite);
     color: var(--color-papel);
-    min-height: 100vh;
+    min-height: 100dvh;
     overflow-x: clip;
 }
 
@@ -143,7 +174,7 @@ body {
  * Vertical (.ticket-lateral em telas ≥ sm): picote em cima/embaixo, canhoto à direita.
  */
 .ticket {
-    --corte: calc(100% - 3.5rem);
+    --corte: calc(100% - var(--canhoto));
     position: relative;
     background-color: var(--color-grafite);
     padding: var(--borda);
@@ -304,6 +335,87 @@ body {
     }
 }
 
+/*
+ * Compra feita: cada número é carimbado no bilhete, um depois do outro. Único momento de encanto do app.
+ * --ordem e --giro vêm do componente; o último começa em até 300 ms.
+ */
+.carimbado {
+    rotate: var(--giro, 0deg);
+    animation: carimbar-numero 260ms var(--ease-pop)
+        calc(200ms + var(--ordem, 0) * var(--passo, 50ms)) both;
+}
+
+@keyframes carimbar-numero {
+    from {
+        opacity: 0;
+        rotate: calc(var(--giro, 0deg) - 10deg);
+        scale: 1.7;
+    }
+}
+
+/*
+ * Troca de tela: só quando <html data-nav> existe (lib/navegacao.ts). Entrar anda para o lado, voltar
+ * desfaz, e as barras ficam paradas. Na tela grande a coluna não tem borda que esconda o deslize: só opacidade.
+ */
+.barra-topo {
+    view-transition-name: barra-topo;
+}
+
+.barra-baixo {
+    view-transition-name: barra-baixo;
+}
+
+::view-transition-group(barra-topo),
+::view-transition-group(barra-baixo),
+::view-transition-new(barra-topo),
+::view-transition-new(barra-baixo) {
+    animation: none;
+}
+
+::view-transition-group(barra-topo),
+::view-transition-group(barra-baixo) {
+    z-index: 1;
+}
+
+::view-transition-old(barra-topo),
+::view-transition-old(barra-baixo) {
+    display: none;
+}
+
+::view-transition-old(root) {
+    animation: tela-sai 140ms var(--ease-out) both;
+}
+
+::view-transition-new(root) {
+    animation: tela-entra 260ms var(--ease-out) both;
+}
+
+@media (width < 40rem) {
+    html[data-nav='entrar'] {
+        --tela-entra: 36px 0;
+        --tela-sai: -36px 0;
+    }
+
+    html[data-nav='voltar'] {
+        --tela-entra: -36px 0;
+        --tela-sai: 36px 0;
+    }
+}
+
+@keyframes tela-entra {
+    from {
+        opacity: 0;
+        translate: var(--tela-entra, 0 0);
+    }
+}
+
+@keyframes tela-sai {
+    to {
+        opacity: 0;
+        translate: var(--tela-sai, 0 0);
+    }
+}
+
 /* Barra "esgotada": listras, para não depender só de cor. */
 .listras {
     background-image: repeating-linear-gradient(
@@ -328,14 +440,31 @@ body {
     box-shadow: 0 0 0 0 var(--color-grafite);
 }
 
-.tile:not(:disabled):hover {
-    transform: translate(-1px, -1px);
-    box-shadow: var(--shadow-dura-azul);
+/* No toque não há hover: sem o filtro, o número ficaria levantado depois do dedo sair. */
+@media (hover: hover) and (pointer: fine) {
+    .tile:not(:disabled, [aria-pressed='true'], :active):hover {
+        transform: translate(-1px, -1px);
+        box-shadow: var(--shadow-dura-azul);
+    }
 }
 
-.tile[aria-pressed='true']:hover {
-    transform: translate(2px, 2px);
-    box-shadow: none;
+/* Número procurado: contorno que não se confunde com escolhido (azul) nem seu (laranja). */
+.achado {
+    outline: 3px dashed var(--color-grafite);
+    outline-offset: 3px;
+}
+
+.achado:focus-visible {
+    outline: 3px solid var(--color-azul);
+}
+
+/* Retorno no toque para o que não tem sombra dura (abas, faixas, fichas). */
+.toque {
+    transition: scale 150ms var(--ease-out);
+}
+
+.toque:active {
+    scale: 0.97;
 }
 
 .botao-duro {
@@ -366,5 +495,19 @@ body {
 
     .tile:not(:disabled):hover {
         transform: none;
+    }
+
+    .carimbado {
+        animation: none;
+    }
+
+    .toque:active {
+        scale: none;
+    }
+
+    /* Troca de tela sem deslocamento: fica só a opacidade. */
+    html[data-nav] {
+        --tela-entra: 0 0;
+        --tela-sai: 0 0;
     }
 }
