@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
+use App\Support\RifaDeRetorno;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +21,7 @@ class RegisteredUserController extends Controller
 
         return Inertia::render('auth/register', [
             'papel' => in_array($papel, [User::ROLE_ORGANIZADOR, User::ROLE_COMPRADOR], true) ? $papel : null,
+            'rifa' => RifaDeRetorno::resumo($request),
         ]);
     }
 
@@ -40,6 +42,8 @@ class RegisteredUserController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('rifas.index');
+        $rifa = RifaDeRetorno::buscar($request);
+
+        return $rifa ? redirect()->route('rifas.show', $rifa) : redirect()->route('rifas.index');
     }
 }
