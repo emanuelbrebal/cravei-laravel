@@ -52,6 +52,24 @@ export interface CotasDaRifa {
     chance: number;
 }
 
+/** Rifa aberta no formulário de edição. */
+export interface RifaEditavel {
+    id: number;
+    titulo: string;
+    premiacao: string;
+    preco: number;
+    data_sorteio: string | null;
+    hora_sorteio: string | null;
+    imagem: string | null;
+    total: number;
+    vendidos: number;
+}
+
+export interface Comprador {
+    nome: string;
+    numeros: number[];
+}
+
 export interface MinhaRifa {
     id: number;
     titulo: string;

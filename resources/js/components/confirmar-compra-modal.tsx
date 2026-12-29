@@ -186,6 +186,9 @@ export default function ConfirmarCompraModal({
                     <FlaskConical aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                     <span>Demonstração: nenhum pagamento é real.</span>
                 </p>
+                <p className="text-sm text-tinta-suave">
+                    A instituição vê seu nome junto dos números.
+                </p>
             </div>
         </Folha>
     );
