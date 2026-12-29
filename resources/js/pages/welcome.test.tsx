@@ -70,6 +70,22 @@ describe('landing', () => {
         expect(screen.getAllByRole('link', { name: 'Entrar como instituição' })[0]).toHaveFocus();
     });
 
+    it('a grade da página inicial avisa que é exemplo e leva às rifas', async () => {
+        usuario = null;
+        const user = userEvent.setup();
+        render(<Welcome />);
+        expect(screen.getByText('Exemplo')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Número 1' }));
+
+        expect(screen.getByText('Isto é só um exemplo: nada foi comprado.')).toBeInTheDocument();
+        expect(screen.queryByText(/Cravado/)).toBeNull();
+        expect(screen.getByRole('link', { name: 'Escolher numa rifa' })).toHaveAttribute(
+            'href',
+            '/rifas',
+        );
+    });
+
     it('usuário logado não vê os CTAs de login', () => {
         usuario = { id: 1, name: 'Ana', email: 'a@a.com', role: 'comprador' };
         render(<Welcome />);
