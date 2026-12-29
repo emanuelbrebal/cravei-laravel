@@ -1,5 +1,6 @@
 import { Check, X } from 'lucide-react';
 
+import { formatarNumero } from '@/lib/format';
 import type { EstadoNumero, NumeroRifa } from '@/types/rifa';
 
 interface NumberGridProps {
@@ -7,6 +8,12 @@ interface NumberGridProps {
     selecionados: ReadonlySet<number>;
     onToggle: (numero: number) => void;
     desabilitada?: boolean;
+    /** Total da rifa, quando `numeros` é só uma faixa dela: define quantos dígitos aparecem. */
+    total?: number;
+    /** Número procurado, com contorno. */
+    achado?: number | null;
+    /** Cinco por linha, para 1, 6, 11… caírem sempre na mesma coluna (a coluna do app). */
+    emCinco?: boolean;
 }
 
 type EstadoVisual = EstadoNumero | 'selecionado';
@@ -37,10 +44,33 @@ function Amostra({ estado }: { estado: EstadoVisual }) {
     return (
         <span
             aria-hidden="true"
-            className={`relative inline-flex size-7 items-center justify-center rounded-[7px] border-2 text-xs font-bold ${ESTILOS[estado].replace('tile ', '').replace(/ring\S*/g, '')}`}
+            className={`relative inline-flex size-6 items-center justify-center rounded-[7px] border-2 text-xs font-bold ${ESTILOS[estado].replace('tile ', '').replace(/ring\S*/g, '')}`}
         >
             <Marca estado={estado} />
         </span>
+    );
+}
+
+/** O que cada aparência quer dizer. */
+export function Legenda({ className = '' }: { className?: string }) {
+    return (
+        <ul
+            className={`flex flex-wrap gap-x-4 gap-y-2 text-sm text-grafite ${className}`}
+            aria-label="Legenda"
+        >
+            <li className="flex items-center gap-1.5">
+                <Amostra estado="livre" /> Livre
+            </li>
+            <li className="flex items-center gap-1.5 font-semibold">
+                <Amostra estado="selecionado" /> Selecionado
+            </li>
+            <li className="flex items-center gap-1.5">
+                <Amostra estado="vendido" /> <span className="line-through">Vendido</span>
+            </li>
+            <li className="flex items-center gap-1.5">
+                <Amostra estado="meu" /> Seu
+            </li>
+        </ul>
     );
 }
 
@@ -50,60 +80,47 @@ export default function NumberGrid({
     selecionados,
     onToggle,
     desabilitada = false,
+    total = numeros.length,
+    achado = null,
+    emCinco = false,
 }: NumberGridProps) {
-    const digitos = String(numeros.length).length;
-
     return (
-        <div>
-            <ul
-                aria-label="Números da rifa"
-                className="grid grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))]"
-            >
-                {numeros.map(({ numero, status }) => {
-                    const escolhido = selecionados.has(numero);
-                    const bloqueado = status !== 'livre';
-                    const estado: EstadoVisual = escolhido ? 'selecionado' : status;
-                    const rotulo =
-                        status === 'vendido'
-                            ? `Número ${numero}, vendido`
-                            : status === 'meu'
-                              ? `Número ${numero}, seu`
-                              : `Número ${numero}`;
+        <ul
+            aria-label="Números da rifa"
+            className={`grid ${
+                emCinco
+                    ? 'grid-cols-[repeat(auto-fill,minmax(max(3rem,(100%-2rem)/5-1px),1fr))] gap-2'
+                    : 'grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))]'
+            }`}
+        >
+            {numeros.map(({ numero, status }) => {
+                const escolhido = selecionados.has(numero);
+                const bloqueado = status !== 'livre';
+                const estado: EstadoVisual = escolhido ? 'selecionado' : status;
+                const rotulo =
+                    status === 'vendido'
+                        ? `Número ${numero}, vendido`
+                        : status === 'meu'
+                          ? `Número ${numero}, seu`
+                          : `Número ${numero}`;
 
-                    return (
-                        <li key={numero}>
-                            <button
-                                type="button"
-                                aria-label={rotulo}
-                                aria-pressed={bloqueado ? undefined : escolhido}
-                                disabled={bloqueado || desabilitada}
-                                onClick={() => onToggle(numero)}
-                                className={`numero-display relative flex h-12 w-full items-center justify-center rounded-tile border-2 text-lg tabular-nums select-none ${ESTILOS[estado]}`}
-                            >
-                                <Marca estado={estado} />
-                                {String(numero).padStart(digitos, '0')}
-                            </button>
-                        </li>
-                    );
-                })}
-            </ul>
-            <ul
-                className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm text-grafite"
-                aria-label="Legenda"
-            >
-                <li className="flex items-center gap-2">
-                    <Amostra estado="livre" /> Livre
-                </li>
-                <li className="flex items-center gap-2 font-semibold">
-                    <Amostra estado="selecionado" /> Selecionado
-                </li>
-                <li className="flex items-center gap-2">
-                    <Amostra estado="vendido" /> <span className="line-through">Vendido</span>
-                </li>
-                <li className="flex items-center gap-2">
-                    <Amostra estado="meu" /> Seu
-                </li>
-            </ul>
-        </div>
+                return (
+                    <li key={numero}>
+                        <button
+                            type="button"
+                            id={`numero-${numero}`}
+                            aria-label={rotulo}
+                            aria-pressed={bloqueado ? undefined : escolhido}
+                            disabled={bloqueado || desabilitada}
+                            onClick={() => onToggle(numero)}
+                            className={`numero-display relative flex h-12 w-full items-center justify-center rounded-tile border-2 text-lg tabular-nums select-none ${ESTILOS[estado]} ${achado === numero ? 'achado' : ''}`}
+                        >
+                            <Marca estado={estado} />
+                            {formatarNumero(numero, total)}
+                        </button>
+                    </li>
+                );
+            })}
+        </ul>
     );
 }

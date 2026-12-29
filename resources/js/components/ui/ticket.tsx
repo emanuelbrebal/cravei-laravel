@@ -29,7 +29,7 @@ export default function Ticket({
             <div className={`ticket-miolo flex flex-col ${lateral ? 'sm:flex-row' : ''}`.trim()}>
                 <div className="min-w-0 flex-1">{children}</div>
                 <div
-                    className={`flex h-[calc(3.5rem-2px)] shrink-0 items-center justify-center gap-2 border-t-2 border-dashed border-grafite/40 px-4 ${
+                    className={`flex h-[calc(var(--canhoto)-2px)] shrink-0 items-center justify-center gap-2 border-t-2 border-dashed border-grafite/40 px-4 ${
                         lateral
                             ? 'sm:h-auto sm:w-[calc(5.5rem-2px)] sm:flex-col sm:border-t-0 sm:border-l-2 sm:px-0'
                             : ''
@@ -42,14 +42,24 @@ export default function Ticket({
     );
 }
 
-/** Número do bilhete no canhoto, ex.: "Nº 007". */
-export function NumeroBilhete({ numero, escuro = false }: { numero: number; escuro?: boolean }) {
+/** Número no canhoto, ex.: "Nº 007". `lateral` empilha, para o canhoto estreito do lado. */
+export function NumeroBilhete({
+    numero,
+    digitos = 3,
+    lateral = false,
+}: {
+    numero: number;
+    digitos?: number;
+    lateral?: boolean;
+}) {
     return (
-        <p className={`text-center leading-none ${escuro ? 'text-papel' : 'text-grafite'}`}>
-            <span className="mr-1 text-xs font-semibold tracking-widest uppercase sm:mr-0 sm:block">
+        <p className="text-center leading-none text-grafite">
+            <span
+                className={`mr-1 text-xs font-semibold tracking-widest uppercase ${lateral ? 'sm:mr-0 sm:block' : ''}`}
+            >
                 Nº
             </span>
-            <span className="numero-display text-2xl">{String(numero).padStart(3, '0')}</span>
+            <span className="numero-display text-2xl">{String(numero).padStart(digitos, '0')}</span>
         </p>
     );
 }

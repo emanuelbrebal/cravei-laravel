@@ -5,7 +5,8 @@ import { EstadoVazio } from '@/components/ui/aviso';
 import { ButtonLink } from '@/components/ui/button';
 import Ticket, { NumeroBilhete } from '@/components/ui/ticket';
 import AppLayout, { TituloPagina } from '@/layouts/app-layout';
-import { formatarData } from '@/lib/format';
+import { formatarData, formatarNumero } from '@/lib/format';
+import { rumo } from '@/lib/navegacao';
 import type { CotasDaRifa } from '@/types/rifa';
 
 function Grupo({ titulo, itens }: { titulo: string; itens: CotasDaRifa[] }) {
@@ -14,22 +15,27 @@ function Grupo({ titulo, itens }: { titulo: string; itens: CotasDaRifa[] }) {
     return (
         <section className="mt-8 first:mt-0">
             <h2 className="mb-4 font-display-wide text-2xl text-grafite">{titulo}</h2>
-            <ul className="grid gap-5">
+            <ul className="grid gap-4">
                 {itens.map((c) => (
                     <li key={c.rifa_id}>
                         <Ticket
-                            lateral
                             canhoto={<NumeroBilhete numero={c.rifa_id} />}
-                            className={c.ativa ? '' : 'grayscale-[0.4]'}
+                            className={`[--canhoto:2.75rem] ${c.ativa ? '' : 'grayscale-[0.4]'}`}
                         >
-                            <div className="flex flex-col gap-3 p-4">
+                            <div className="flex flex-col gap-2 p-4 pt-2">
                                 <h3 className="font-display-wide text-xl leading-tight text-grafite">
-                                    <Link
-                                        href={`/rifas/${c.rifa_id}`}
-                                        className="underline-offset-4 hover:underline"
-                                    >
-                                        {c.titulo}
-                                    </Link>
+                                    {/* Rifa desativada não abre para o comprador. */}
+                                    {c.ativa ? (
+                                        <Link
+                                            href={`/rifas/${c.rifa_id}`}
+                                            viewTransition={rumo('entrar')}
+                                            className="inline-flex min-h-11 items-center underline decoration-grafite/40 underline-offset-4 hover:decoration-grafite"
+                                        >
+                                            {c.titulo}
+                                        </Link>
+                                    ) : (
+                                        c.titulo
+                                    )}
                                 </h3>
                                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-tinta-suave">
                                     <span className="inline-flex items-center gap-1.5">
@@ -44,7 +50,12 @@ function Grupo({ titulo, itens }: { titulo: string; itens: CotasDaRifa[] }) {
                                     </span>
                                 </p>
                                 <div>
-                                    <p className="sr-only">Seus números: {c.numeros.join(', ')}</p>
+                                    <p className="sr-only">
+                                        Seus números:{' '}
+                                        {c.numeros
+                                            .map((n) => formatarNumero(n, c.total))
+                                            .join(', ')}
+                                    </p>
                                     <ul aria-hidden="true" className="flex flex-wrap gap-2">
                                         {c.numeros.map((n) => (
                                             <li
@@ -55,7 +66,7 @@ function Grupo({ titulo, itens }: { titulo: string; itens: CotasDaRifa[] }) {
                                                     className="absolute top-0.5 right-0.5 size-3"
                                                     strokeWidth={3}
                                                 />
-                                                {n}
+                                                {formatarNumero(n, c.total)}
                                             </li>
                                         ))}
                                     </ul>
@@ -79,7 +90,7 @@ export default function MinhasCotas({
     const vazio = ativas.length === 0 && encerradas.length === 0;
 
     return (
-        <AppLayout largura="estreita">
+        <AppLayout>
             <Head title="Minhas cotas" />
             <TituloPagina>Minhas cotas</TituloPagina>
             {vazio && (
