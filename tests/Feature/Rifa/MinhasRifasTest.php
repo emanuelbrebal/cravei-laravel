@@ -30,6 +30,15 @@ it('lista também rifas desativadas do organizador', function () {
         ->where('rifas.0.ativa', false));
 });
 
+it('informa data e hora do sorteio de cada rifa', function () {
+    $a = Fabrica::organizador(1);
+    Fabrica::rifa(5, ['data_sorteio' => now()->addDays(9)->toDateString(), 'hora_sorteio' => '19:45'], $a);
+
+    $this->actingAs($a)->get('/minhas-rifas')->assertInertia(fn (Assert $p) => $p
+        ->where('rifas.0.data_sorteio', now()->addDays(9)->toDateString())
+        ->where('rifas.0.hora_sorteio', '19:45'));
+});
+
 it('comprador não acessa (403)', function () {
     $this->actingAs(Fabrica::comprador())->get('/minhas-rifas')->assertForbidden();
 });

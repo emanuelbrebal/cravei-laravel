@@ -33,9 +33,13 @@ class CompraController extends Controller
                 ->with('numeros_indisponiveis', $indisponiveis);
         }
 
-        return redirect()->back()->with('success', sprintf(
-            '%d número(s) reservado(s) com sucesso (demonstração: nenhum pagamento é real).',
-            $comprados->count(),
-        ));
+        $numeros = $comprados->pluck('descricao')->map(fn ($d) => (int) $d)->values()->all();
+
+        return redirect()->back()
+            ->with('success', sprintf(
+                'Compra feita: %s. Demonstração: nada foi cobrado.',
+                count($numeros) === 1 ? '1 número é seu' : count($numeros).' números são seus',
+            ))
+            ->with('numeros_comprados', $numeros);
     }
 }

@@ -11,7 +11,8 @@ it('compra pela rota, grava o comprador e devolve flash de sucesso', function ()
         ->from("/rifas/{$rifa->id}")
         ->post("/rifas/{$rifa->id}/comprar", ['numeros' => [3, 1, 2]])
         ->assertRedirect("/rifas/{$rifa->id}")
-        ->assertSessionHas('success');
+        ->assertSessionHas('success', 'Compra feita: 3 números são seus. Demonstração: nada foi cobrado.')
+        ->assertSessionHas('numeros_comprados', [1, 2, 3]);
 
     expect(Numero::where('comprador_id', $ana->id)->count())->toBe(3);
 });
@@ -75,6 +76,20 @@ it('mais de 20 cotas volta com erro', function () {
     $this->actingAs(Fabrica::comprador())
         ->postJson("/rifas/{$rifa->id}/comprar", ['numeros' => range(1, 21)])
         ->assertStatus(422);
+
+    expect(Numero::where('comprado', true)->count())->toBe(0);
+});
+
+it('mais de 20 cotas pelo front volta com erro à vista e não grava nada', function () {
+    $rifa = Fabrica::rifa(200);
+
+    // Números de faixas diferentes (1 a 100 e 101 a 200): o limite é da compra, não da faixa.
+    $this->actingAs(Fabrica::comprador())
+        ->from("/rifas/{$rifa->id}")
+        ->withHeaders(['X-Inertia' => 'true'])
+        ->post("/rifas/{$rifa->id}/comprar", ['numeros' => [...range(1, 10), ...range(101, 111)]])
+        ->assertRedirect("/rifas/{$rifa->id}")
+        ->assertSessionHasErrors(['compra' => 'Você pode comprar no máximo 20 cotas por vez.']);
 
     expect(Numero::where('comprado', true)->count())->toBe(0);
 });

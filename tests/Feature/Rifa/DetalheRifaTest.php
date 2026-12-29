@@ -56,6 +56,17 @@ it('rifa inativa dá 404 para comprador e visitante, mas o dono vê', function (
     $this->actingAs($dono)->get("/rifas/{$rifa->id}")->assertOk();
 });
 
+it('diz se a rifa é de quem está olhando', function () {
+    $dono = Fabrica::organizador(1);
+    $rifa = Fabrica::rifa(5, [], $dono);
+
+    $this->get("/rifas/{$rifa->id}")->assertInertia(fn (Assert $p) => $p->where('dono', false));
+    $this->actingAs(Fabrica::organizador(2))->get("/rifas/{$rifa->id}")
+        ->assertInertia(fn (Assert $p) => $p->where('dono', false));
+    $this->actingAs($dono)->get("/rifas/{$rifa->id}")
+        ->assertInertia(fn (Assert $p) => $p->where('dono', true)->where('pode_comprar', false));
+});
+
 it('rifa inexistente dá 404', function () {
     $this->get('/rifas/999999')->assertNotFound();
 });

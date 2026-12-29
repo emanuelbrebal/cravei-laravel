@@ -71,6 +71,7 @@ class RifaController extends Controller
             'numeros' => $numeros,
             'limite' => ComprarNumeros::MAX_NUMEROS_POR_COMPRA,
             'pode_comprar' => (bool) $user?->isComprador(),
+            'dono' => (bool) $dono,
         ]);
     }
 
@@ -107,6 +108,8 @@ class RifaController extends Controller
                 'titulo' => $rifa->titulo_rifa,
                 'ativa' => $rifa->ativado,
                 'preco' => (float) $rifa->preco_numeros,
+                'data_sorteio' => $rifa->data_sorteio?->toDateString(),
+                'hora_sorteio' => $rifa->hora_sorteio ? substr($rifa->hora_sorteio, 0, 5) : null,
                 'total' => $rifa->qtd_num,
                 'vendidos' => $rifa->vendidos,
                 // Arrecadado fictício: vendidos x preço, só das rifas deste organizador.
