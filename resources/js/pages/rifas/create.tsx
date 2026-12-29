@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useMemo, useState } from 'react';
 
 import Field from '@/components/field';
 import RifaCard from '@/components/rifa-card';
+import { Aviso } from '@/components/ui/aviso';
 import BotaoEnviar from '@/components/ui/botao-enviar';
 import Ticket from '@/components/ui/ticket';
 import { useFocoNoErro } from '@/hooks/use-foco-no-erro';
@@ -11,6 +12,7 @@ import AppLayout, { TituloPagina } from '@/layouts/app-layout';
 import { formatarMoeda, lerPreco } from '@/lib/format';
 import { guardar, lerGuardado } from '@/lib/guardados';
 import type { SharedData } from '@/types';
+import type { RifaEditavel } from '@/types/rifa';
 
 const VAZIO = {
     titulo_rifa: '',
@@ -34,22 +36,41 @@ function lerRascunho(chave: string): Rascunho {
 
 const temAlgo = (rascunho: Rascunho) => Object.values(rascunho).some((valor) => valor !== '');
 
-export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
+const paraFormulario = (rifa: RifaEditavel): Rascunho => ({
+    titulo_rifa: rifa.titulo,
+    premiacao: rifa.premiacao,
+    preco_numeros: rifa.preco.toFixed(2).replace('.', ','),
+    qtd_num: String(rifa.total),
+    data_sorteio: rifa.data_sorteio ?? '',
+    hora_sorteio: rifa.hora_sorteio ?? '',
+});
+
+/** Cria uma rifa nova ou, com `rifa`, edita uma que já existe. */
+export default function FormularioRifa({
+    max_numeros,
+    rifa,
+}: {
+    max_numeros: number;
+    rifa?: RifaEditavel;
+}) {
     const { auth, demo } = usePage<SharedData>().props;
     const largo = useTelaLarga();
     // Por conta: se a sessão cair e outra pessoa entrar nesta aba, o rascunho não passa para ela.
     const chave = `rascunho-rifa:${auth.user?.id}`;
-    const [inicial] = useState(() => lerRascunho(chave));
-    const [recuperado, setRecuperado] = useState(() => temAlgo(inicial));
+    const [inicial] = useState(() => (rifa ? paraFormulario(rifa) : lerRascunho(chave)));
+    const [recuperado, setRecuperado] = useState(() => !rifa && temAlgo(inicial));
+    // Quem já comprou não pode ver a regra mudar: preço e prêmio param na primeira venda.
+    const travada = (rifa?.vendidos ?? 0) > 0;
     const form = useForm<Rascunho & { imagem: File | null }>({ ...inicial, imagem: null });
     const { data } = form;
     useFocoNoErro(form.errors);
 
     useEffect(() => {
+        if (rifa) return;
         const texto = { ...data, imagem: undefined };
         delete texto.imagem;
         guardar(chave, temAlgo(texto) ? texto : null);
-    }, [chave, data]);
+    }, [chave, data, rifa]);
 
     const descartar = () => {
         form.setData({ ...VAZIO, imagem: null });
@@ -61,6 +82,12 @@ export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
     const enviar = (e: FormEvent) => {
         e.preventDefault();
         if (form.processing) return;
+        if (rifa) {
+            // Arquivo só viaja em POST; o Laravel lê o método em `_method`.
+            form.transform((dados) => ({ ...dados, _method: 'patch' }));
+            form.post(`/rifas/${rifa.id}`, { forceFormData: true });
+            return;
+        }
         form.post('/rifas', {
             forceFormData: true,
             onSuccess: () => guardar(chave, null),
@@ -82,9 +109,16 @@ export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
     );
     useEffect(() => () => void (foto && URL.revokeObjectURL(foto)), [foto]);
 
+    const titulo = rifa ? 'Editar rifa' : 'Criar rifa';
     const botao = (
         <BotaoEnviar form="criar-rifa" processando={form.processing} className="w-full">
-            {form.processing ? 'Criando...' : 'Criar rifa'}
+            {rifa
+                ? form.processing
+                    ? 'Salvando...'
+                    : 'Salvar mudanças'
+                : form.processing
+                  ? 'Criando...'
+                  : 'Criar rifa'}
         </BotaoEnviar>
     );
 
@@ -94,8 +128,16 @@ export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
             voltar={{ href: '/minhas-rifas', rotulo: 'Minhas rifas' }}
             rodape={<div className="px-(--margem) pt-3 pb-1">{botao}</div>}
         >
-            <Head title="Criar rifa" />
-            <TituloPagina>Criar rifa</TituloPagina>
+            <Head title={titulo} />
+            <TituloPagina>{titulo}</TituloPagina>
+            {travada && (
+                <Aviso tom="info" className="mb-4 lg:mr-[27.5rem]">
+                    {rifa?.vendidos === 1
+                        ? '1 número já foi vendido.'
+                        : `${rifa?.vendidos} números já foram vendidos.`}{' '}
+                    Preço e prêmio não mudam mais.
+                </Aviso>
+            )}
             {recuperado && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 rounded-tile border-2 border-dashed border-grafite/50 bg-branco py-1 pr-1 pl-3 text-sm lg:mr-[27.5rem]">
                     <p className="py-1.5">
@@ -114,7 +156,13 @@ export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
             <div className="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,25rem)] lg:items-start lg:justify-between lg:gap-10">
                 <Ticket
                     as="div"
-                    canhoto={<p className="text-sm font-semibold text-grafite">Novo bilhete</p>}
+                    canhoto={
+                        <p className="text-sm font-semibold text-grafite">
+                            {rifa
+                                ? `Bilhete nº ${String(rifa.id).padStart(3, '0')}`
+                                : 'Novo bilhete'}
+                        </p>
+                    }
                     className="[--canhoto:2.75rem]"
                 >
                     <form
@@ -124,7 +172,12 @@ export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
                         noValidate
                     >
                         <Field label="Título" maxLength={120} {...campo('titulo_rifa')} />
-                        <Field label="Prêmio" maxLength={255} {...campo('premiacao')} />
+                        <Field
+                            label="Prêmio"
+                            maxLength={255}
+                            readOnly={travada}
+                            {...campo('premiacao')}
+                        />
                         <div className="grid items-start gap-4 @sm:grid-cols-2">
                             <Field
                                 label="Preço por número (R$)"
@@ -132,14 +185,21 @@ export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
                                 autoComplete="off"
                                 placeholder="7,50"
                                 dica={preco ? `Fica ${formatarMoeda(preco)} cada.` : undefined}
+                                readOnly={travada}
                                 {...campo('preco_numeros')}
                             />
                             <Field
-                                label={`Quantos números (1 a ${max_numeros})`}
+                                label={
+                                    rifa
+                                        ? 'Quantos números'
+                                        : `Quantos números (1 a ${max_numeros})`
+                                }
                                 type="number"
                                 inputMode="numeric"
                                 min="1"
                                 max={max_numeros}
+                                readOnly={Boolean(rifa)}
+                                dica={rifa ? 'A quantidade não muda.' : undefined}
                                 {...campo('qtd_num')}
                             />
                             <Field label="Data do sorteio" type="date" {...campo('data_sorteio')} />
@@ -147,12 +207,18 @@ export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
                         </div>
                         {demo ? (
                             <p className="text-sm text-tinta-suave">
-                                Na demonstração a rifa é criada sem foto.
+                                {rifa
+                                    ? 'Na demonstração a foto não muda.'
+                                    : 'Na demonstração a rifa é criada sem foto.'}
                             </p>
                         ) : (
                             <Field
                                 key={recuperado ? 'foto' : 'foto-nova'}
-                                label="Foto do prêmio (até 2 MB)"
+                                label={
+                                    rifa
+                                        ? 'Trocar a foto (opcional, até 2 MB)'
+                                        : 'Foto do prêmio (até 2 MB)'
+                                }
                                 name="imagem"
                                 type="file"
                                 accept="image/*"
@@ -160,7 +226,7 @@ export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
                                     form.setData('imagem', e.target.files?.[0] ?? null)
                                 }
                                 error={form.errors.imagem}
-                                required
+                                required={!rifa}
                             />
                         )}
                         {largo && <div className="mt-2">{botao}</div>}
@@ -173,9 +239,9 @@ export default function CriarRifa({ max_numeros }: { max_numeros: number }) {
                                 titulo: data.titulo_rifa || 'Título da rifa',
                                 preco: preco ?? 0,
                                 data_sorteio: data.data_sorteio || null,
-                                imagem: foto,
+                                imagem: foto ?? rifa?.imagem ?? null,
                                 total: Number(data.qtd_num) || 0,
-                                livres: Number(data.qtd_num) || 0,
+                                livres: (Number(data.qtd_num) || 0) - (rifa?.vendidos ?? 0),
                             }}
                         />
                     </section>

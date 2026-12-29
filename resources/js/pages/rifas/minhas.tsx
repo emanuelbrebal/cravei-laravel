@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CalendarDays, Eye, EyeOff, Plus } from 'lucide-react';
+import { CalendarDays, Eye, EyeOff, Pencil, Plus, Users } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import { BarraVendidos } from '@/components/rifa-card';
@@ -68,16 +68,28 @@ export default function MinhasRifas({
                     rifas={rifas}
                     arrecadado={total_arrecadado}
                     acao={(r) => (
-                        <Button
-                            variant="contorno"
-                            // Só desativar pergunta: tira a rifa da vista dos compradores.
-                            onClick={() => (r.ativa ? setDesativando(r) : mudar(r, 'ativar'))}
-                            aria-haspopup={r.ativa ? 'dialog' : undefined}
-                            compacto
-                        >
-                            {r.ativa ? 'Desativar' : 'Ativar'}
-                            <span className="sr-only"> {r.titulo}</span>
-                        </Button>
+                        <>
+                            <ButtonLink
+                                href={`/rifas/${r.id}/editar`}
+                                viewTransition={rumo('entrar')}
+                                variant="contorno"
+                                compacto
+                            >
+                                <Pencil aria-hidden="true" className="size-4" />
+                                Editar
+                                <span className="sr-only"> {r.titulo}</span>
+                            </ButtonLink>
+                            <Button
+                                variant="contorno"
+                                // Só desativar pergunta: tira a rifa da vista dos compradores.
+                                onClick={() => (r.ativa ? setDesativando(r) : mudar(r, 'ativar'))}
+                                aria-haspopup={r.ativa ? 'dialog' : undefined}
+                                compacto
+                            >
+                                {r.ativa ? 'Desativar' : 'Ativar'}
+                                <span className="sr-only"> {r.titulo}</span>
+                            </Button>
+                        </>
                     )}
                 />
             )}
@@ -173,7 +185,21 @@ function Cartoes({ rifas, arrecadado, acao }: ListaProps) {
                                     <Dado termo="Preço">{formatarMoeda(r.preco)}</Dado>
                                     <Dado termo="Arrecadado">{formatarMoeda(r.arrecadado)}</Dado>
                                 </dl>
-                                {acao(r)}
+                                <div className="flex flex-wrap gap-2 [&>*]:flex-1">
+                                    {r.vendidos > 0 && (
+                                        <ButtonLink
+                                            href={`/rifas/${r.id}/compradores`}
+                                            viewTransition={rumo('entrar')}
+                                            variant="contorno"
+                                            compacto
+                                        >
+                                            <Users aria-hidden="true" className="size-4" />
+                                            Compradores
+                                            <span className="sr-only"> de {r.titulo}</span>
+                                        </ButtonLink>
+                                    )}
+                                    {acao(r)}
+                                </div>
                             </div>
                         </Ticket>
                     </li>
@@ -224,7 +250,7 @@ function Tabela({ rifas, arrecadado, acao }: ListaProps) {
                             Arrecadado
                         </th>
                         <th scope="col" className={celula}>
-                            <span className="sr-only">Ação</span>
+                            <span className="sr-only">Ações</span>
                         </th>
                     </tr>
                 </thead>
@@ -254,12 +280,24 @@ function Tabela({ rifas, arrecadado, acao }: ListaProps) {
                                     <strong>{r.vendidos}</strong>/{r.total}
                                 </span>
                                 <BarraVendidos vendidos={r.vendidos} total={r.total} />
+                                {r.vendidos > 0 && (
+                                    <Link
+                                        href={`/rifas/${r.id}/compradores`}
+                                        viewTransition={rumo('entrar')}
+                                        className="inline-flex min-h-11 items-center font-semibold underline decoration-grafite/40 underline-offset-4 hover:decoration-grafite"
+                                    >
+                                        Ver compradores
+                                        <span className="sr-only"> de {r.titulo}</span>
+                                    </Link>
+                                )}
                             </td>
                             <td className={numero}>{formatarMoeda(r.preco)}</td>
                             <td className={`${numero} font-semibold`}>
                                 {formatarMoeda(r.arrecadado)}
                             </td>
-                            <td className={`${celula} text-right`}>{acao(r)}</td>
+                            <td className={celula}>
+                                <div className="flex justify-end gap-2">{acao(r)}</div>
+                            </td>
                         </tr>
                     ))}
                 </tbody>

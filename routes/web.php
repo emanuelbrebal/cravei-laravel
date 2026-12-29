@@ -37,6 +37,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/rifas', [RifaController::class, 'store'])->name('rifas.store');
     Route::get('/minhas-rifas', [RifaController::class, 'minhas'])->name('rifas.minhas');
     Route::post('/rifas/{rifa}/comprar', [CompraController::class, 'store'])->whereNumber('rifa')->name('rifas.comprar');
+    Route::get('/rifas/{rifa}/editar', [RifaController::class, 'edit'])->whereNumber('rifa')->name('rifas.edit');
+    Route::patch('/rifas/{rifa}', [RifaController::class, 'update'])->whereNumber('rifa')->name('rifas.update');
+    Route::get('/rifas/{rifa}/compradores', [RifaController::class, 'compradores'])->whereNumber('rifa')->name('rifas.compradores');
     Route::patch('/rifas/{rifa}/ativar', [RifaController::class, 'ativar'])->name('rifas.ativar');
     Route::patch('/rifas/{rifa}/desativar', [RifaController::class, 'desativar'])->name('rifas.desativar');
 });

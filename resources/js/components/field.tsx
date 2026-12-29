@@ -23,7 +23,7 @@ export default function Field({ label, error, dica, id, ...props }: FieldProps) 
                         .filter(Boolean)
                         .join(' ') || undefined
                 }
-                className="min-h-12 w-full min-w-0 rounded-tile border-2 border-grafite bg-branco px-3 py-2 text-grafite file:mr-3 file:rounded-pill file:border-2 file:border-grafite file:bg-papel file:px-3 file:py-1 file:font-semibold aria-invalid:border-erro"
+                className="min-h-12 w-full min-w-0 rounded-tile border-2 border-grafite bg-branco px-3 py-2 text-grafite file:mr-3 file:rounded-pill file:border-2 file:border-grafite file:bg-papel file:px-3 file:py-1 file:font-semibold read-only:border-dashed read-only:bg-papel read-only:text-tinta-suave aria-invalid:border-erro"
                 {...props}
             />
             {dica && (
