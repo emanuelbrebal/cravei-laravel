@@ -27,6 +27,7 @@ class ComprarRequest extends FormRequest
             'numeros.array' => 'Selecione ao menos uma cota.',
             'numeros.min' => 'Selecione ao menos uma cota.',
             'numeros.*.integer' => 'As cotas selecionadas devem ser números inteiros.',
+            'numeros.*.min' => 'Alguma das cotas selecionadas não existe nesta rifa.',
         ];
     }
 }

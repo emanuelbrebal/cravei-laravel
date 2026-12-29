@@ -29,8 +29,10 @@ class RegisterRequest extends FormRequest
         return [
             'name.required' => 'Informe o nome.',
             'name.min' => 'O nome deve ter pelo menos 3 caracteres.',
+            'name.max' => 'O nome deve ter no máximo 255 caracteres.',
             'email.required' => 'Informe o e-mail.',
             'email.email' => 'Informe um e-mail válido.',
+            'email.max' => 'O e-mail deve ter no máximo 255 caracteres.',
             'email.unique' => 'Este e-mail já está cadastrado.',
             'role.required' => 'Escolha se você vai comprar ou organizar rifas.',
             'role.in' => 'Papel inválido.',
