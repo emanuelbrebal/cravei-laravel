@@ -14,7 +14,10 @@ describe('format', () => {
     it('lê o preço como o servidor', () => {
         expect(lerPreco('7,50')).toBe(7.5);
         expect(lerPreco(' 1.250,00 ')).toBe(1250);
+        expect(lerPreco('1.250')).toBe(1250);
+        expect(lerPreco('1.000.000')).toBe(1_000_000);
         expect(lerPreco('7.50')).toBe(7.5);
+        expect(lerPreco('0.500')).toBe(0.5);
         expect(lerPreco('10')).toBe(10);
         for (const ruim of ['', '1,250.00', '7,5,0', '12.34,00', 'sete', '-1']) {
             expect(lerPreco(ruim)).toBeNull();

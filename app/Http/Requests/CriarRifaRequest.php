@@ -17,14 +17,14 @@ class CriarRifaRequest extends FormRequest
     }
 
     /**
-     * Preço escrito à brasileira ("7,50", "1.250,00") vira "7.50". Sem vírgula, nada muda:
-     * o ponto continua sendo o separador decimal que o campo sempre aceitou.
+     * Preço escrito à brasileira vira o formato do banco: "7,50" → "7.50", "1.250,00" e "1.250" → "1250".
+     * Ponto com exatamente três dígitos depois é milhar; nos outros casos segue decimal ("7.50").
      */
     protected function prepareForValidation(): void
     {
         $preco = $this->input('preco_numeros');
 
-        if (is_string($preco) && preg_match('/^(\d+|\d{1,3}(\.\d{3})+),\d{1,2}$/', trim($preco)) === 1) {
+        if (is_string($preco) && preg_match('/^((\d+|\d{1,3}(\.\d{3})+),\d{1,2}|[1-9]\d{0,2}(\.\d{3})+)$/', trim($preco)) === 1) {
             $this->merge(['preco_numeros' => str_replace(['.', ','], ['', '.'], trim($preco))]);
         }
     }
@@ -55,10 +55,10 @@ class CriarRifaRequest extends FormRequest
             'titulo_rifa.string' => 'O título da rifa deve ser um texto.',
             'titulo_rifa.max' => 'O título deve ter no máximo 120 caracteres.',
 
-            'qtd_num.required' => 'A quantidade de cotas é obrigatória.',
-            'qtd_num.integer' => 'A quantidade de cotas deve ser um número inteiro.',
-            'qtd_num.min' => 'A quantidade de cotas deve ser no mínimo 1.',
-            'qtd_num.max' => 'A quantidade de cotas deve ser no máximo 1000.',
+            'qtd_num.required' => 'A quantidade de números é obrigatória.',
+            'qtd_num.integer' => 'A quantidade de números deve ser um número inteiro.',
+            'qtd_num.min' => 'A quantidade de números deve ser no mínimo 1.',
+            'qtd_num.max' => 'A quantidade de números deve ser no máximo 1000.',
 
             'preco_numeros.required' => 'O preço dos números é obrigatório.',
             'preco_numeros.numeric' => 'Escreva o preço como 7,50.',

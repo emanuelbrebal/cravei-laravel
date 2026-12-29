@@ -44,7 +44,7 @@ it('cadastro e compra respondem em pt-BR', function () {
 
     $rifa = Fabrica::rifa(5);
     $this->actingAs(Fabrica::comprador())->post("/rifas/{$rifa->id}/comprar", ['numeros' => [0]])
-        ->assertSessionHasErrors(['numeros.0' => 'Alguma das cotas selecionadas não existe nesta rifa.']);
+        ->assertSessionHasErrors(['numeros.0' => 'Algum dos números escolhidos não existe nesta rifa.']);
 });
 
 it('excesso de tentativas de login vira erro em pt-BR no formulário', function () {
@@ -73,8 +73,12 @@ it('aceita preço com vírgula e com ponto', function (string $digitado, string 
     ['1.250,00', '1250'],
     ['1250,00', '1250'],
     ['12.345,67', '12345.67'],
-    // Como já era antes: sem vírgula, o ponto é decimal.
+    // Ponto com três dígitos depois é milhar; senão, decimal.
+    ['1.250', '1250'],
+    ['12.500', '12500'],
+    ['1.000.000', '1000000'],
     ['7.50', '7.50'],
+    ['0.500', '0.5'],
     ['10', '10'],
     ['1000000', '1000000'],
 ]);

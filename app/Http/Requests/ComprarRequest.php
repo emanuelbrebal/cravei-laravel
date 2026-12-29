@@ -23,11 +23,11 @@ class ComprarRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'numeros.required' => 'Selecione ao menos uma cota.',
-            'numeros.array' => 'Selecione ao menos uma cota.',
-            'numeros.min' => 'Selecione ao menos uma cota.',
-            'numeros.*.integer' => 'As cotas selecionadas devem ser números inteiros.',
-            'numeros.*.min' => 'Alguma das cotas selecionadas não existe nesta rifa.',
+            'numeros.required' => 'Escolha ao menos um número.',
+            'numeros.array' => 'Escolha ao menos um número.',
+            'numeros.min' => 'Escolha ao menos um número.',
+            'numeros.*.integer' => 'Os números escolhidos devem ser inteiros.',
+            'numeros.*.min' => 'Algum dos números escolhidos não existe nesta rifa.',
         ];
     }
 }

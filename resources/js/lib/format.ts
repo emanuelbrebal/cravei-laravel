@@ -19,11 +19,12 @@ export const formatarNumero = (numero: number, total: number): string =>
 
 /**
  * Lê o preço como o servidor lê (CriarRifaRequest): "7,50" e "1.250,00" à brasileira;
- * sem vírgula, o ponto é decimal. Devolve null se não der para entender.
+ * ponto com exatamente três dígitos depois é milhar ("1.250"), senão é decimal ("7.50").
+ * Devolve null se não der para entender.
  */
 export function lerPreco(texto: string): number | null {
     const limpo = texto.trim();
-    if (/^(\d+|\d{1,3}(\.\d{3})+),\d{1,2}$/.test(limpo)) {
+    if (/^((\d+|\d{1,3}(\.\d{3})+),\d{1,2}|[1-9]\d{0,2}(\.\d{3})+)$/.test(limpo)) {
         return Number(limpo.replaceAll('.', '').replace(',', '.'));
     }
     return /^\d+(\.\d+)?$/.test(limpo) ? Number(limpo) : null;
