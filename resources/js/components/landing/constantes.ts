@@ -1,3 +1,3 @@
-export const REPO_URL = 'https://github.com/emanuelbrebal/acao-entre-amigos-laravel';
+export const REPO_URL = 'https://github.com/emanuelbrebal/cravei-laravel';
 export const TESTE_URL = `${REPO_URL}/blob/main/tests/Feature/Concurrency/CompraConcorrenteTest.php`;
 export const ANTES_DEPOIS_URL = `${REPO_URL}#readme`;

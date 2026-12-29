@@ -51,12 +51,24 @@ it('usa só e-mails @example.com no seed', function () {
     expect(User::pluck('email'))->each->toEndWith('@example.com');
 });
 
+it('abre com vendas em toda rifa, números livres em todas e cotas da conta comprador', function () {
+    $lara = User::where('email', config('demo.contas.comprador'))->value('id');
+
+    foreach (Rifa::all() as $rifa) {
+        $vendidos = Numero::where('id_rifa', $rifa->id)->where('comprado', true)->count();
+        expect($vendidos)->toBeGreaterThan(0)->toBeLessThan((int) $rifa->qtd_num);
+    }
+
+    expect(Numero::where('comprador_id', $lara)->count())->toBe(7)
+        ->and(Numero::where('comprado', true)->whereNull('comprador_id')->count())->toBe(0);
+});
+
 it('demo:reset duas vezes dá o mesmo resultado e desfaz o que o visitante fez', function () {
     $retrato = fn () => [
         User::orderBy('id')->get(['id', 'name', 'email', 'role'])->toArray(),
         Rifa::orderBy('id')->get(['id', 'titulo_rifa', 'data_sorteio', 'ativado', 'organizador_id'])->toArray(),
         Numero::count(),
-        Numero::where('comprado', true)->count(),
+        Numero::where('comprado', true)->orderBy('id')->get(['id', 'comprador_id'])->toArray(),
     ];
 
     $this->artisan('demo:reset')->assertSuccessful();
