@@ -4,11 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Actions\ComprarNumeros;
 use App\Actions\CriarRifa;
+use App\Actions\EditarRifa;
+use App\Exceptions\Compra\RifaComVendas;
 use App\Http\Requests\CriarRifaRequest;
+use App\Http\Requests\EditarRifaRequest;
 use App\Models\Rifa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -92,6 +97,79 @@ class RifaController extends Controller
         $criarRifa->execute($request->user()->id, $dados);
 
         return redirect()->route('rifas.minhas')->with('success', 'Rifa criada com sucesso!');
+    }
+
+    public function edit(Rifa $rifa): Response
+    {
+        Gate::authorize('update', $rifa);
+
+        return Inertia::render('rifas/create', [
+            'max_numeros' => 1000,
+            'rifa' => [
+                'id' => $rifa->id,
+                'titulo' => $rifa->titulo_rifa,
+                'premiacao' => $rifa->premiacao,
+                'preco' => (float) $rifa->preco_numeros,
+                'data_sorteio' => $rifa->data_sorteio?->toDateString(),
+                'hora_sorteio' => $rifa->hora_sorteio ? substr($rifa->hora_sorteio, 0, 5) : null,
+                'imagem' => $rifa->imagemUrl(),
+                'total' => $rifa->qtd_num,
+                'vendidos' => $rifa->numeros()->where('comprado', true)->count(),
+            ],
+        ]);
+    }
+
+    public function update(EditarRifaRequest $request, Rifa $rifa, EditarRifa $editarRifa): RedirectResponse
+    {
+        $dados = $request->safe()->except('imagem');
+        $antiga = $rifa->imagem;
+        $nova = $request->file('imagem')?->store('rifas', 'public');
+
+        try {
+            $editarRifa->execute($rifa, $nova ? [...$dados, 'imagem' => $nova] : $dados);
+        } catch (RifaComVendas $e) {
+            if ($nova) {
+                Storage::disk('public')->delete($nova);
+            }
+
+            throw ValidationException::withMessages(['preco_numeros' => $e->getMessage()]);
+        }
+
+        // Só apaga foto enviada por aqui; as do seed vivem em public/img.
+        if ($nova && $antiga && str_contains($antiga, '/')) {
+            Storage::disk('public')->delete($antiga);
+        }
+
+        return redirect()->route('rifas.minhas')->with('success', 'Rifa atualizada.');
+    }
+
+    /** Quem comprou cada número. Do comprador sai só o nome, e só para a dona da rifa. */
+    public function compradores(Rifa $rifa): Response
+    {
+        Gate::authorize('update', $rifa);
+
+        $compradores = $rifa->numeros()
+            ->where('comprado', true)
+            ->with('usuario:id,name')
+            ->orderBy('descricao')
+            ->get(['id', 'descricao', 'comprador_id', 'id_rifa'])
+            ->groupBy('comprador_id')
+            ->map(fn ($numeros) => [
+                'nome' => $numeros->first()->usuario?->name ?? 'Conta apagada',
+                'numeros' => $numeros->pluck('descricao')->map(fn ($n) => (int) $n)->all(),
+            ])
+            ->sortBy('nome', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
+        return Inertia::render('rifas/compradores', [
+            'rifa' => [
+                'id' => $rifa->id,
+                'titulo' => $rifa->titulo_rifa,
+                'preco' => (float) $rifa->preco_numeros,
+                'total' => $rifa->qtd_num,
+            ],
+            'compradores' => $compradores,
+        ]);
     }
 
     public function minhas(Request $request): Response
