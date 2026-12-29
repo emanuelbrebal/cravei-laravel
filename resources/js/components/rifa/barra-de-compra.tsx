@@ -40,13 +40,15 @@ export default function BarraDeCompra({
     const tirar = (numero: number, i: number) => {
         const botoes = fichas.current?.querySelectorAll('button');
         const vizinha = qtd > 1 ? (botoes?.[i + 1 < qtd ? i + 1 : i - 1] ?? null) : null;
-        (vizinha ?? barra.current)?.focus({ preventScroll: Boolean(!vizinha) });
+        (vizinha ?? barra.current)?.focus({ preventScroll: true }); // a ficha tocada já estava à vista
         aoTirar(numero);
     };
 
     return (
         <div
             ref={barra}
+            role="region"
+            aria-label="Sua escolha"
             tabIndex={-1}
             className="@container flex flex-col gap-2 px-(--margem) pt-2.5 pb-1 outline-none"
         >

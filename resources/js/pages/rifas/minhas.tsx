@@ -131,7 +131,7 @@ function Situacao({ ativa }: { ativa: boolean }) {
 }
 
 const linkDaRifa =
-    'font-display-wide text-xl leading-tight break-words text-grafite underline decoration-grafite/40 underline-offset-4 hover:decoration-grafite';
+    'font-display-wide inline-flex min-h-11 items-center text-xl leading-tight wrap-anywhere text-grafite underline decoration-grafite/40 underline-offset-4 hover:decoration-grafite';
 
 /** Celular e tablet: um cartão por rifa. */
 function Cartoes({ rifas, arrecadado, acao }: ListaProps) {
@@ -154,7 +154,7 @@ function Cartoes({ rifas, arrecadado, acao }: ListaProps) {
                                         <Link
                                             href={`/rifas/${r.id}`}
                                             viewTransition={rumo('entrar')}
-                                            className={`${linkDaRifa} inline-flex min-h-11 items-center`}
+                                            className={linkDaRifa}
                                         >
                                             {r.titulo}
                                         </Link>
@@ -231,7 +231,7 @@ function Tabela({ rifas, arrecadado, acao }: ListaProps) {
                 <tbody className="divide-y-2 divide-dashed divide-grafite/25">
                     {rifas.map((r) => (
                         <tr key={r.id}>
-                            <th scope="row" className={`${celula} font-normal`}>
+                            <th scope="row" className={`${celula} min-w-44 font-normal`}>
                                 <span className="block text-xs text-tinta-suave tabular-nums">
                                     Nº {String(r.id).padStart(3, '0')}
                                 </span>

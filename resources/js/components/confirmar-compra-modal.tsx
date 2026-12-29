@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 
 import { Button, classesDoBotao } from '@/components/ui/button';
 import Folha from '@/components/ui/folha';
-import Ticket, { NumeroBilhete } from '@/components/ui/ticket';
+import Ticket from '@/components/ui/ticket';
 import { formatarMoeda, formatarNumero } from '@/lib/format';
 import { depoisDeFechar } from '@/lib/voltar';
 
@@ -78,11 +78,18 @@ export default function ConfirmarCompraModal({
             >
                 <Ticket
                     as="div"
-                    canhoto={<NumeroBilhete numero={bilhete} />}
+                    canhoto={
+                        // Por extenso e pequeno: aqui quem manda são os números comprados.
+                        <p className="text-sm text-tinta-suave">
+                            Rifa nº {String(bilhete).padStart(3, '0')}
+                        </p>
+                    }
                     className="[--canhoto:2.75rem]"
                 >
                     <div className="p-4">
-                        <p className="font-display-wide text-xl leading-tight">{titulo}</p>
+                        <p className="font-display-wide text-xl leading-tight wrap-anywhere">
+                            {titulo}
+                        </p>
                         <p className="sr-only">Números comprados: {porExtenso}</p>
                         <ul aria-hidden="true" className="mt-4 flex flex-wrap gap-2.5">
                             {lista.map((n, i) => (

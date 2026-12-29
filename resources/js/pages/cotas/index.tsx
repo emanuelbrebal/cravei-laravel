@@ -23,7 +23,7 @@ function Grupo({ titulo, itens }: { titulo: string; itens: CotasDaRifa[] }) {
                             className={`[--canhoto:2.75rem] ${c.ativa ? '' : 'grayscale-[0.4]'}`}
                         >
                             <div className="flex flex-col gap-2 p-4 pt-2">
-                                <h3 className="font-display-wide text-xl leading-tight text-grafite">
+                                <h3 className="font-display-wide text-xl leading-tight wrap-anywhere text-grafite">
                                     {/* Rifa desativada não abre para o comprador. */}
                                     {c.ativa ? (
                                         <Link

@@ -78,9 +78,12 @@ body {
     font-family: var(--font-sans);
 }
 
-/* Foco por teclado não para embaixo das barras fixas. */
-html:has(.casca-app) {
-    scroll-padding: 6rem 0 9rem;
+/*
+ * Foco por teclado não para embaixo das barras fixas. A margem vai no conteúdo, e não como scroll-padding
+ * na página: lá ela valeria também para o que está dentro das barras, e focar um botão delas rolaria a tela.
+ */
+.casca-app main :is(a, button, input) {
+    scroll-margin-block: 6rem 9rem;
 }
 
 /* Tela baixa (celular deitado, letra grande): o topo rola junto e sobra altura para o conteúdo. */
@@ -89,8 +92,8 @@ html:has(.casca-app) {
         position: relative;
     }
 
-    html:has(.casca-app) {
-        scroll-padding-top: 1rem;
+    .casca-app main :is(a, button, input) {
+        scroll-margin-top: 1rem;
     }
 }
 

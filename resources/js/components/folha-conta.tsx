@@ -55,7 +55,7 @@ function Dado({ termo, children }: { termo: string; children: ReactNode }) {
     return (
         <div>
             <dt className="text-xs font-semibold text-tinta-suave">{termo}</dt>
-            <dd className="font-medium break-words">{children}</dd>
+            <dd className="font-medium wrap-anywhere">{children}</dd>
         </div>
     );
 }

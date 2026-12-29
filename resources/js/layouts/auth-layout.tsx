@@ -28,7 +28,7 @@ export default function AuthLayout({
                         {title}
                     </h1>
                     {rifa && (
-                        <p className="-mt-2 text-sm text-tinta-suave">
+                        <p className="-mt-2 text-sm wrap-anywhere text-tinta-suave">
                             Depois você volta para <strong>{rifa.titulo}</strong>, com os números
                             que escolheu.
                         </p>

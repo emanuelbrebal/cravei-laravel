@@ -97,26 +97,23 @@ export default function NumberGrid({
                 const escolhido = selecionados.has(numero);
                 const bloqueado = status !== 'livre';
                 const estado: EstadoVisual = escolhido ? 'selecionado' : status;
-                const rotulo =
-                    status === 'vendido'
-                        ? `Número ${numero}, vendido`
-                        : status === 'meu'
-                          ? `Número ${numero}, seu`
-                          : `Número ${numero}`;
+                const visivel = formatarNumero(numero, total);
+                const complemento =
+                    status === 'vendido' ? ', vendido' : status === 'meu' ? ', seu' : '';
 
                 return (
                     <li key={numero}>
                         <button
                             type="button"
                             id={`numero-${numero}`}
-                            aria-label={rotulo}
+                            aria-label={`Número ${visivel}${complemento}`}
                             aria-pressed={bloqueado ? undefined : escolhido}
                             disabled={bloqueado || desabilitada}
                             onClick={() => onToggle(numero)}
                             className={`numero-display relative flex h-12 w-full items-center justify-center rounded-tile border-2 text-lg tabular-nums select-none ${ESTILOS[estado]} ${achado === numero ? 'achado' : ''}`}
                         >
                             <Marca estado={estado} />
-                            {formatarNumero(numero, total)}
+                            {visivel}
                         </button>
                     </li>
                 );

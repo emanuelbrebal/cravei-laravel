@@ -146,7 +146,7 @@ export default function Folha({
                                         {titulo}
                                     </h2>
                                     {subtitulo && (
-                                        <p className="mt-1.5 text-sm break-words text-tinta-suave">
+                                        <p className="mt-1.5 text-sm wrap-anywhere text-tinta-suave">
                                             {subtitulo}
                                         </p>
                                     )}

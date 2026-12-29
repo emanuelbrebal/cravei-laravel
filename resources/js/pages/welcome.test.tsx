@@ -76,7 +76,7 @@ describe('landing', () => {
         render(<Welcome />);
         expect(screen.getByText('Exemplo')).toBeInTheDocument();
 
-        await user.click(screen.getByRole('button', { name: 'Número 1' }));
+        await user.click(screen.getByRole('button', { name: 'Número 01' }));
 
         expect(screen.getByText('Isto é só um exemplo: nada foi comprado.')).toBeInTheDocument();
         expect(screen.queryByText(/Cravado/)).toBeNull();

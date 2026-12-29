@@ -97,7 +97,7 @@ export default function RifaCard({ rifa }: { rifa: Omit<RifaResumo, 'id'> & { id
                 </p>
             </div>
             <div className="flex flex-col gap-2 px-4 pt-3 pb-3">
-                <h2 className="font-display-wide text-2xl leading-tight break-words text-grafite">
+                <h2 className="font-display-wide text-2xl leading-tight wrap-anywhere text-grafite">
                     {rifa.id === undefined ? (
                         rifa.titulo
                     ) : (
