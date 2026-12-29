@@ -4,7 +4,9 @@ Ação entre amigos digital. A instituição abre a rifa, cada pessoa escolhe nu
 
 ![Início: "Qual número vai sair?" e o bilhete de demonstração com o 17 cravado](docs/screenshots/01-inicio-desktop.png)
 
-> **Demonstração:** os dados são fictícios e nenhum pagamento é real. O projeto nasceu como **Ação entre amigos**, e o repositório mantém o nome antigo.
+> **Demonstração:** os dados são fictícios e nenhum pagamento é real. O projeto nasceu como **Ação entre amigos**.
+>
+> **[Abrir a demonstração](https://cravei-demo.onrender.com)**: entre com um clique, sem cadastro. A primeira abertura pode levar até 1 minuto.
 
 ## Por quê
 
@@ -123,8 +125,8 @@ Requisitos: PHP 8.2+ (extensão `pdo_pgsql`), Composer, Node 20+ e PostgreSQL.
 
 ```bash
 # 1. Clone e instale
-git clone https://github.com/emanuelbrebal/acao-entre-amigos-laravel.git
-cd acao-entre-amigos-laravel
+git clone https://github.com/emanuelbrebal/cravei-laravel.git
+cd cravei-laravel
 composer install
 npm install
 
@@ -141,7 +143,7 @@ php artisan serve
 
 ### Contas de demonstração
 
-O seed cria três usuários fictícios, todos com a senha `password`:
+O seed cria três contas fictícias para entrar, todas com a senha `password`:
 
 | Papel | E-mail |
 |---|---|
@@ -149,7 +151,7 @@ O seed cria três usuários fictícios, todos com a senha `password`:
 | Instituição | `casadaacacia@example.com` |
 | Instituição | `jamboebom@example.com` |
 
-As rifas de exemplo têm sorteio entre 18 e 40 dias depois da data em que o seed roda.
+As rifas de exemplo têm sorteio entre 18 e 40 dias depois da data em que o seed roda e já começam com vendas fictícias.
 
 ### Modo demonstração
 
@@ -158,7 +160,7 @@ Com `APP_DEMO=true`, os botões da página inicial entram direto na conta demo e
 ## Testes e CI
 
 ```bash
-./vendor/bin/pest --exclude-group=concurrency   # testes rápidos (93)
+./vendor/bin/pest --exclude-group=concurrency   # testes rápidos (106)
 ./vendor/bin/pest --group=concurrency           # compras simultâneas contra o Postgres
 ./vendor/bin/pint --test                         # estilo PHP
 npm test                                         # Vitest (grade de números, modal, landing)
@@ -172,7 +174,6 @@ Os testes do back-end precisam de um banco `acao_testing` no PostgreSQL. O GitHu
 - Pagamento real (hoje a compra só reserva o número).
 - Sorteio e definição do vencedor pela interface.
 - Filtros e busca de rifas.
-- Deploy público com as contas de demonstração.
 
 ## Da primeira versão até aqui
 
