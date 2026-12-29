@@ -1,36 +1,41 @@
-import { Link } from '@inertiajs/react';
-import { FlaskConical } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 
 import Ticket from '@/components/ui/ticket';
+import AppLayout from '@/layouts/app-layout';
+import type { RifaDeRetorno } from '@/types/rifa';
 
-export default function AuthLayout({ title, children }: PropsWithChildren<{ title: string }>) {
+interface AuthLayoutProps {
+    title: string;
+    /** Veio de uma rifa: a seta leva de volta para ela, e as abas saem da frente. */
+    rifa?: RifaDeRetorno | null;
+    voltar?: { href: string; rotulo: string };
+}
+
+export default function AuthLayout({
+    title,
+    rifa,
+    voltar,
+    children,
+}: PropsWithChildren<AuthLayoutProps>) {
     return (
-        <div className="superficie-escura min-h-screen bg-grafite">
-            <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-6 px-4 py-12">
-                <Link
-                    href="/"
-                    className="font-display-wide self-start text-xl text-papel hover:text-accent"
-                >
-                    Cravei!
-                </Link>
-                <Ticket
-                    as="div"
-                    canhoto={
-                        <p className="flex items-center gap-2 text-xs font-semibold text-grafite">
-                            <FlaskConical aria-hidden="true" className="size-4" />
-                            Demonstração · dados fictícios
+        <AppLayout
+            voltar={rifa ? { href: `/rifas/${rifa.id}`, rotulo: rifa.titulo } : voltar}
+            rodape={rifa || voltar ? null : undefined}
+        >
+            <Ticket as="div" canhoto={<p className="text-sm text-tinta-suave">Dados fictícios</p>}>
+                <div className="flex flex-col gap-5 p-5">
+                    <h1 className="font-display-wide text-3xl leading-none text-grafite">
+                        {title}
+                    </h1>
+                    {rifa && (
+                        <p className="-mt-2 text-sm wrap-anywhere text-tinta-suave">
+                            Depois você volta para <strong>{rifa.titulo}</strong>, com os números
+                            que escolheu.
                         </p>
-                    }
-                >
-                    <div className="flex flex-col gap-6 p-6 [&_:focus-visible]:outline-azul">
-                        <h1 className="font-display-wide text-3xl leading-none text-grafite">
-                            {title}
-                        </h1>
-                        {children}
-                    </div>
-                </Ticket>
-            </main>
-        </div>
+                    )}
+                    {children}
+                </div>
+            </Ticket>
+        </AppLayout>
     );
 }

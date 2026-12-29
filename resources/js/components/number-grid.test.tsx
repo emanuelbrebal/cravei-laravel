@@ -17,7 +17,7 @@ function Demo() {
         <div>
             <NumberGrid numeros={numeros} selecionados={selecionados} onToggle={alternar} />
             <p>{selecionados.size} selecionados</p>
-            {limiteAtingido && <p role="alert">Limite de 20 cotas atingido</p>}
+            {limiteAtingido && <p role="alert">Limite de 20 números atingido</p>}
         </div>
     );
 }
@@ -26,7 +26,7 @@ describe('NumberGrid', () => {
     it('seleciona e desmarca um número livre', async () => {
         const user = userEvent.setup();
         render(<Demo />);
-        const botao = screen.getByRole('button', { name: 'Número 1' });
+        const botao = screen.getByRole('button', { name: 'Número 01' });
 
         expect(botao).toHaveAttribute('aria-pressed', 'false');
         await user.click(botao);
@@ -42,8 +42,8 @@ describe('NumberGrid', () => {
         const user = userEvent.setup();
         render(<Demo />);
 
-        const vendido = screen.getByRole('button', { name: 'Número 2, vendido' });
-        const seu = screen.getByRole('button', { name: 'Número 3, seu' });
+        const vendido = screen.getByRole('button', { name: 'Número 02, vendido' });
+        const seu = screen.getByRole('button', { name: 'Número 03, seu' });
         expect(vendido).toBeDisabled();
         expect(seu).toBeDisabled();
 
@@ -56,7 +56,9 @@ describe('NumberGrid', () => {
         render(<Demo />);
 
         for (let n = 4; n <= 30; n++) {
-            await user.click(screen.getByRole('button', { name: `Número ${n}` }));
+            await user.click(
+                screen.getByRole('button', { name: `Número ${String(n).padStart(2, '0')}` }),
+            );
         }
 
         expect(screen.getByText('20 selecionados')).toBeInTheDocument();
@@ -68,12 +70,12 @@ describe('NumberGrid', () => {
         render(<Demo />);
 
         await user.tab();
-        expect(screen.getByRole('button', { name: 'Número 1' })).toHaveFocus();
+        expect(screen.getByRole('button', { name: 'Número 01' })).toHaveFocus();
         await user.keyboard('{Enter}');
         expect(screen.getByText('1 selecionados')).toBeInTheDocument();
 
         await user.tab(); // pula o vendido (desabilitado) e vai ao 4
-        expect(screen.getByRole('button', { name: 'Número 4' })).toHaveFocus();
+        expect(screen.getByRole('button', { name: 'Número 04' })).toHaveFocus();
         await user.keyboard(' ');
         expect(screen.getByText('2 selecionados')).toBeInTheDocument();
     });

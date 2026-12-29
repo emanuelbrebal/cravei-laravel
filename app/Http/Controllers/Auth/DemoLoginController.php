@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\RifaDeRetorno;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,11 @@ class DemoLoginController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->flash('entrou', $user->name); // a pessoa não escolheu a conta: a tela diz qual é
+
+        if ($rifa = RifaDeRetorno::buscar($request)) {
+            return redirect()->route('rifas.show', $rifa);
+        }
 
         return redirect()->route($user->isOrganizador() ? 'rifas.minhas' : 'rifas.index');
     }

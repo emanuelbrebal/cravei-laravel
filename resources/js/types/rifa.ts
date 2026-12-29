@@ -57,7 +57,15 @@ export interface MinhaRifa {
     titulo: string;
     ativa: boolean;
     preco: number;
+    data_sorteio: string | null;
+    hora_sorteio: string | null;
     total: number;
     vendidos: number;
     arrecadado: number;
+}
+
+/** Rifa para onde a pessoa volta depois de entrar. */
+export interface RifaDeRetorno {
+    id: number;
+    titulo: string;
 }

@@ -1,162 +1,192 @@
-import { FlaskConical, X } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { router } from '@inertiajs/react';
+import { Check, FlaskConical } from 'lucide-react';
+import type { CSSProperties } from 'react';
 
-import { NumeroBilhete } from '@/components/ui/ticket';
-import { formatarMoeda } from '@/lib/format';
+import { Button, classesDoBotao } from '@/components/ui/button';
+import Folha from '@/components/ui/folha';
+import Ticket from '@/components/ui/ticket';
+import { formatarMoeda, formatarNumero } from '@/lib/format';
+import { depoisDeFechar } from '@/lib/voltar';
 
 interface Props {
+    aberta: boolean;
+    /** Números já comprados: a mesma folha passa de "Confirmar compra" para "Compra feita". */
+    comprados?: number[] | null;
     numeros: number[];
     preco: number;
+    /** Quantos números a rifa tem (define os dígitos). */
+    total: number;
     processando: boolean;
     onConfirmar: () => void;
     onCancelar: () => void;
     /** Título da rifa, mostrado no resumo. */
-    titulo?: string;
+    titulo: string;
     /** Número do bilhete (id da rifa), mostrado no canhoto. */
-    bilhete?: number;
+    bilhete: number;
 }
 
+/** Inclinação de cada carimbo: irregular como à mão, mas sempre a mesma. */
+const GIROS = ['-3deg', '2deg', '-1deg', '4deg', '-2deg', '1deg'];
+
 export default function ConfirmarCompraModal({
+    aberta,
+    comprados = null,
     numeros,
     preco,
+    total,
     processando,
     onConfirmar,
     onCancelar,
     titulo,
     bilhete,
 }: Props) {
-    const cancelar = useRef<HTMLButtonElement>(null);
-    const dialogo = useRef<HTMLDivElement>(null);
-    const reduzir = useReducedMotion();
+    const feita = comprados !== null;
+    const lista = comprados ?? numeros;
+    const qtd = lista.length;
+    const porExtenso = lista.map((n) => formatarNumero(n, total)).join(', ');
+    const valor = formatarMoeda(qtd * preco);
 
-    useEffect(() => {
-        const anterior = document.activeElement as HTMLElement | null;
-        cancelar.current?.focus();
-        const aoTeclar = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && !processando) onCancelar();
-            // Mantém o foco preso dentro do diálogo.
-            if (e.key === 'Tab' && dialogo.current) {
-                const focaveis = dialogo.current.querySelectorAll<HTMLElement>(
-                    'button:not(:disabled), a[href]',
-                );
-                if (focaveis.length === 0) return;
-                const primeiro = focaveis[0];
-                const ultimo = focaveis[focaveis.length - 1];
-                if (e.shiftKey && document.activeElement === primeiro) {
-                    e.preventDefault();
-                    ultimo.focus();
-                } else if (!e.shiftKey && document.activeElement === ultimo) {
-                    e.preventDefault();
-                    primeiro.focus();
+    if (feita) {
+        return (
+            <Folha
+                aberta={aberta}
+                aoFechar={onCancelar}
+                titulo="Compra feita"
+                subtitulo={
+                    qtd === 1
+                        ? 'Este número é seu e está em Minhas cotas.'
+                        : `Estes ${qtd} números são seus e estão em Minhas cotas.`
                 }
-            }
-        };
-        document.addEventListener('keydown', aoTeclar);
-        return () => {
-            document.removeEventListener('keydown', aoTeclar);
-            anterior?.focus?.();
-        };
-    }, [onCancelar, processando]);
-
-    const qtd = numeros.length;
-
-    return (
-        <div className="fixed inset-0 z-30 flex items-end justify-center sm:items-center sm:p-4">
-            <motion.div
-                aria-hidden="true"
-                className="absolute inset-0 bg-grafite/70"
-                initial={reduzir ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.15 }}
-                onClick={() => !processando && onCancelar()}
-            />
-            <motion.div
-                ref={dialogo}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="titulo-confirmacao"
-                className="relative max-h-[90vh] w-full overflow-y-auto rounded-t-ticket border-2 border-b-0 border-grafite bg-branco sm:max-w-md sm:rounded-ticket sm:border-b-2 sm:shadow-dura"
-                initial={reduzir ? false : { y: 40, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 520, damping: 38 }}
-            >
-                <div className="flex items-start justify-between gap-3 border-b-2 border-dashed border-grafite/40 p-5">
-                    <div className="min-w-0">
-                        <h2
-                            id="titulo-confirmacao"
-                            className="font-display-wide text-2xl leading-none text-grafite"
+                acoes={
+                    <>
+                        <a
+                            href="/minhas-cotas"
+                            className={classesDoBotao()}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                onCancelar();
+                                depoisDeFechar(() => router.visit('/minhas-cotas'));
+                            }}
                         >
-                            Confirmar compra
-                        </h2>
-                        {titulo && <p className="mt-1 truncate text-tinta-suave">{titulo}</p>}
-                    </div>
-                    {bilhete !== undefined ? (
-                        <NumeroBilhete numero={bilhete} />
-                    ) : (
-                        <X aria-hidden="true" className="size-5 text-tinta-suave" />
-                    )}
-                </div>
-
-                <div className="flex flex-col gap-4 p-5">
-                    <p className="flex items-center gap-2 self-start rounded-pill border-2 border-dashed border-grafite px-3 py-1 text-xs font-semibold text-grafite uppercase">
-                        <FlaskConical aria-hidden="true" className="size-4" />
-                        <span>Demonstração: nenhum pagamento é real.</span>
-                    </p>
-
-                    <div>
-                        <p className="mb-2 text-xs font-semibold tracking-wide text-tinta-suave uppercase">
-                            {qtd === 1 ? 'Seu número' : `Seus ${qtd} números`}
+                            Ver em Minhas cotas
+                        </a>
+                        <Button variant="contorno" onClick={onCancelar}>
+                            Escolher mais números
+                        </Button>
+                    </>
+                }
+            >
+                <Ticket
+                    as="div"
+                    canhoto={
+                        // Por extenso e pequeno: aqui quem manda são os números comprados.
+                        <p className="text-sm text-tinta-suave">
+                            Rifa nº {String(bilhete).padStart(3, '0')}
                         </p>
-                        <ul aria-hidden="true" className="flex flex-wrap gap-2">
-                            {numeros.map((n) => (
+                    }
+                    className="[--canhoto:2.75rem]"
+                >
+                    <div className="p-4">
+                        <p className="font-display-wide text-xl leading-tight wrap-anywhere">
+                            {titulo}
+                        </p>
+                        <p className="sr-only">Números comprados: {porExtenso}</p>
+                        <ul aria-hidden="true" className="mt-4 flex flex-wrap gap-2.5">
+                            {lista.map((n, i) => (
                                 <li
                                     key={n}
-                                    className="numero-display inline-flex h-10 min-w-10 items-center justify-center rounded-tile border-2 border-grafite bg-azul px-2 text-lg text-branco"
+                                    className="carimbado numero-display inline-flex h-11 min-w-14 items-center justify-center gap-1 rounded-tile border-2 border-grafite bg-meu px-2 text-xl"
+                                    style={
+                                        {
+                                            '--ordem': i,
+                                            '--passo': `${Math.min(50, 300 / qtd)}ms`,
+                                            '--giro': GIROS[i % GIROS.length],
+                                        } as CSSProperties
+                                    }
                                 >
-                                    {n}
+                                    {formatarNumero(n, total)}
+                                    <Check className="size-4" strokeWidth={3} />
                                 </li>
                             ))}
                         </ul>
-                        <p className="sr-only">{numeros.join(', ')}</p>
                     </div>
+                </Ticket>
+                <p className="mt-4 flex items-start gap-2 text-sm text-tinta-suave">
+                    <FlaskConical aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                    <span>
+                        Total de {valor} só no papel. É uma demonstração: nada foi cobrado e não
+                        falta pagar nada.
+                    </span>
+                </p>
+            </Folha>
+        );
+    }
 
-                    <div className="rounded-tile border-2 border-grafite bg-papel p-3 text-sm">
-                        <p className="text-tinta-suave">
-                            {qtd} × {formatarMoeda(preco)}
-                        </p>
-                        <p className="mt-1 flex items-baseline justify-between gap-3 border-t-2 border-dashed border-grafite/30 pt-2">
-                            <span className="font-semibold text-grafite">Total</span>
-                            <strong className="numero-display text-2xl font-extrabold text-grafite">
-                                {formatarMoeda(qtd * preco)}
-                            </strong>
-                        </p>
-                    </div>
-                </div>
-
-                <div
-                    className="flex flex-col-reverse gap-3 border-t-2 border-grafite p-5 sm:flex-row sm:justify-end"
-                    style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
-                >
-                    <button
-                        ref={cancelar}
-                        type="button"
-                        onClick={onCancelar}
-                        disabled={processando}
-                        className="botao-duro min-h-11 rounded-pill border-2 border-grafite bg-branco px-5 font-semibold text-grafite hover:bg-papel disabled:opacity-50"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onConfirmar}
-                        disabled={processando}
-                        className="botao-duro min-h-11 rounded-pill border-2 border-grafite bg-azul px-6 font-semibold text-branco hover:bg-azul-escuro disabled:cursor-wait disabled:opacity-70"
+    return (
+        <Folha
+            aberta={aberta}
+            aoFechar={onCancelar}
+            travada={processando}
+            titulo="Confirmar compra"
+            subtitulo={titulo}
+            acoes={
+                <>
+                    <Button
+                        variant="azul"
+                        aria-disabled={processando || undefined}
+                        onClick={() => {
+                            if (!processando) onConfirmar();
+                        }}
+                        className="aria-disabled:cursor-wait aria-disabled:opacity-70"
                     >
                         {processando ? 'Enviando...' : 'Confirmar compra'}
-                    </button>
+                    </Button>
+                    <Button
+                        variant="contorno"
+                        aria-disabled={processando || undefined}
+                        onClick={() => {
+                            if (!processando) onCancelar();
+                        }}
+                        className="aria-disabled:opacity-50"
+                    >
+                        Cancelar
+                    </Button>
+                </>
+            }
+        >
+            <div className="flex flex-col gap-4">
+                <div>
+                    <p className="mb-2 text-sm font-semibold text-tinta-suave">
+                        {qtd === 1 ? 'Seu número' : `Seus ${qtd} números`}
+                    </p>
+                    <ul aria-hidden="true" className="flex flex-wrap gap-2">
+                        {lista.map((n) => (
+                            <li
+                                key={n}
+                                className="numero-display inline-flex h-10 min-w-12 items-center justify-center rounded-tile border-2 border-grafite bg-azul px-2 text-lg text-branco"
+                            >
+                                {formatarNumero(n, total)}
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="sr-only">{porExtenso}</p>
                 </div>
-            </motion.div>
-        </div>
+
+                <div className="rounded-tile border-2 border-grafite bg-papel p-3 text-sm">
+                    <p className="text-tinta-suave">
+                        {qtd} × {formatarMoeda(preco)}
+                    </p>
+                    <p className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 border-t-2 border-dashed border-grafite/30 pt-2">
+                        <span className="font-semibold">Total</span>
+                        <strong className="numero-display text-2xl">{valor}</strong>
+                    </p>
+                </div>
+
+                <p className="flex items-start gap-2 text-sm font-medium">
+                    <FlaskConical aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                    <span>Demonstração: nenhum pagamento é real.</span>
+                </p>
+            </div>
+        </Folha>
     );
 }

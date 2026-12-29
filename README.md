@@ -17,25 +17,28 @@ Este foi o meu primeiro projeto full stack, feito no começo do estágio com Lar
 **Como comprador**
 
 1. Abrir a lista de rifas ativas, com foto do prêmio, preço por número, data do sorteio e quantos números ainda estão livres.
-2. Entrar numa rifa e tocar nos números da grade, até 20 por compra. A grade mostra o que está livre, selecionado, vendido e o que já é seu.
-3. Conferir o resumo (números e total) e confirmar a compra.
-4. Ver em **Minhas cotas** os números de cada rifa e a chance de ganhar.
+2. Entrar numa rifa e tocar nos números da grade, até 20 por compra. A grade mostra o que está livre, selecionado, vendido e o que já é seu. Em rifa com mais de 100 números, ela vem em faixas, e dá para achar um número digitando.
+3. Escolher antes de entrar: a escolha fica guardada na aba e continua lá depois do login.
+4. Conferir o resumo (números e total) e confirmar a compra.
+5. Ver em **Minhas cotas** os números de cada rifa e a chance de ganhar.
 
 **Como instituição**
 
 1. Criar uma rifa com título, prêmio, foto, preço, quantidade de números (de 1 a 1.000) e data e hora do sorteio. Os números são gerados na criação.
-2. Acompanhar em **Minhas rifas** o que foi vendido e o total arrecadado (fictício).
-3. Ativar ou desativar cada rifa. Só rifas ativas aparecem para os compradores.
+2. Acompanhar em **Minhas rifas** o que foi vendido, a data do sorteio e o total arrecadado (fictício).
+3. Ativar ou desativar cada rifa (desativar pede confirmação). Só rifas ativas aparecem para os compradores.
 
 Qualquer pessoa pode se cadastrar escolhendo um dos dois papéis.
 
 ## Telas
 
-**Escolha de números.** Números selecionados em azul, os seus em laranja com ✓, vendidos riscados com ✕. A barra fixa mostra quantidade e total.
+As telas do comprador têm formato de app em qualquer largura: uma coluna de 460 px, com abas embaixo. As da instituição viram painel a partir de 1024 px. A página inicial é web comum.
+
+**Escolha de números.** Números selecionados em azul, os seus em laranja com ✓, vendidos riscados com ✕. A barra fixa mostra quantidade, total e os números escolhidos.
 
 ![Grade da rifa com quatro números selecionados e a barra de compra](docs/screenshots/06-rifa-selecao-desktop.png)
 
-**Confirmação no celular.** O modal vira uma gaveta, com o aviso de demonstração, os números escolhidos e o total.
+**Confirmação.** Uma folha que sobe do rodapé, com o aviso de demonstração, os números escolhidos e o total.
 
 <img src="docs/screenshots/07-confirmar-compra-mobile.png" alt="Confirmação da compra no celular" width="320">
 
@@ -68,7 +71,8 @@ Qualquer pessoa pode se cadastrar escolhendo um dos dois papéis.
 - **Teste de concorrência de verdade.** O grupo `concurrency` do Pest dispara processos PHP em paralelo contra o PostgreSQL disputando o mesmo número e só passa se exatamente uma compra vencer. Os cenários repetem até 20 vezes para pegar intermitência.
 - **Autorização por Policies.** Só instituição cria rifa e só a dona ativa ou desativa a dela. O login tem limite de 5 tentativas por minuto.
 - **Identidade "bilhete".** Cada rifa é um bilhete com picote e canhoto numerado. Os tokens (cores, tipografia, raios, sombras) ficam num único `@theme` do Tailwind 4, e o componente `Ticket` recorta o picote com máscara CSS.
-- **Acessível por padrão.** Contraste mínimo de 4,95:1, estados da grade que não dependem só de cor (risco, ✕, ✓, anel), foco visível, alvos de toque de 44 px, `prefers-reduced-motion` respeitado e nenhuma rolagem horizontal de 360 a 1440 px.
+- **Acessível por padrão.** Contraste mínimo de 4,95:1, estados da grade que não dependem só de cor (risco, ✕, ✓, anel), foco visível, alvos de toque de 44 px, `prefers-reduced-motion` respeitado e nenhuma rolagem horizontal de 320 a 1366 px, nem com a letra em 150%.
+- **O voltar do celular não perde nada.** Com uma folha aberta, voltar só fecha a folha. A escolha de números e o rascunho da rifa sobrevivem a sair da tela e a recarregar.
 - **Sem API separada.** Inertia entrega props tipadas direto do controller para as páginas React, sem camada REST intermediária.
 
 ## Arquitetura
@@ -92,7 +96,7 @@ Qualquer pessoa pode se cadastrar escolhendo um dos dois papéis.
 │  Inertia 2 + React 19 + TypeScript          │
 │    resources/js/pages       telas           │
 │    resources/js/components  Ticket, grade,  │
-│                             modal, landing  │
+│                             folha, landing  │
 │  Controllers → Actions (CriarRifa,          │
 │                ComprarNumeros) → Models     │
 │  Policies (RifaPolicy)                      │
@@ -158,10 +162,10 @@ Com `APP_DEMO=true`, os botões da página inicial entram direto na conta demo e
 ## Testes e CI
 
 ```bash
-./vendor/bin/pest --exclude-group=concurrency   # testes rápidos (93)
+./vendor/bin/pest --exclude-group=concurrency   # testes rápidos (145)
 ./vendor/bin/pest --group=concurrency           # compras simultâneas contra o Postgres
 ./vendor/bin/pint --test                         # estilo PHP
-npm test                                         # Vitest (grade de números, modal, landing)
+npm test                                         # Vitest (grade, faixas, folha, escolha, landing)
 npm run lint && npx tsc --noEmit                 # ESLint e tipos
 ```
 
@@ -169,7 +173,7 @@ Os testes do back-end precisam de um banco `acao_testing` no PostgreSQL. O GitHu
 
 ## O que ainda falta
 
-- Pagamento real (hoje a compra só reserva o número).
+- Pagamento real (hoje a compra é registrada, mas nada é cobrado).
 - Sorteio e definição do vencedor pela interface.
 - Filtros e busca de rifas.
 - Deploy público com as contas de demonstração.

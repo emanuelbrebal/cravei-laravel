@@ -8,6 +8,11 @@ export interface AuthUser {
 export interface SharedData {
     auth: { user: AuthUser | null };
     demo: boolean;
-    flash: { success: string | null; numeros_indisponiveis: number[] };
+    flash: {
+        success: string | null;
+        numeros_comprados: number[];
+        /** Nome da conta de demonstração em que a pessoa acabou de entrar com um toque. */
+        entrou: string | null;
+    };
     [key: string]: unknown;
 }

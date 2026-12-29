@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
 import BotaoEntrar from '@/components/botao-entrar';
-import NumberGrid from '@/components/number-grid';
+import NumberGrid, { Legenda } from '@/components/number-grid';
 import { ButtonLink } from '@/components/ui/button';
 import Ticket, { NumeroBilhete } from '@/components/ui/ticket';
+import { formatarNumero } from '@/lib/format';
 import type { NumeroRifa } from '@/types/rifa';
 
 const VENDIDOS = new Set([3, 8, 11, 14, 19, 22, 27]);
@@ -16,13 +17,13 @@ const NUMEROS: NumeroRifa[] = Array.from({ length: 30 }, (_, i) => {
     };
 });
 
-/** Bilhete de demonstração: tocar num número livre "crava" o número no canhoto. */
+/** Bilhete de exemplo: tocar num número livre põe o palpite no canhoto. Não compra nada. */
 function BilheteDemo() {
     const [cravado, setCravado] = useState<number | null>(null);
     const selecionados = new Set(cravado === null ? [] : [cravado]);
 
     return (
-        <div className="relative [filter:drop-shadow(6px_6px_0_var(--color-grafite))]">
+        <div className="relative min-w-0 [filter:drop-shadow(6px_6px_0_var(--color-grafite))]">
             <Ticket
                 as="div"
                 lateral
@@ -33,15 +34,15 @@ function BilheteDemo() {
                             <br className="max-sm:hidden" /> palpite
                         </p>
                     ) : (
-                        <NumeroBilhete numero={cravado} />
+                        <NumeroBilhete numero={cravado} digitos={2} lateral />
                     )
                 }
             >
                 <div className="relative flex flex-col gap-4 p-4 sm:p-5">
                     <div className="flex items-baseline justify-between gap-3">
                         <p className="font-display-wide text-xl text-grafite">Bicicleta aro 29</p>
-                        <p className="text-sm whitespace-nowrap text-tinta-suave">
-                            Sorteio em breve
+                        <p className="rounded-pill border-2 border-dashed border-grafite px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap text-grafite">
+                            Exemplo
                         </p>
                     </div>
 
@@ -50,12 +51,20 @@ function BilheteDemo() {
                         selecionados={selecionados}
                         onToggle={(n) => setCravado((atual) => (atual === n ? null : n))}
                     />
+                    <Legenda />
 
-                    <p aria-live="polite" className="min-h-6 text-sm text-tinta-suave">
-                        {cravado === null
-                            ? 'Toque no número que você acha que vai sair.'
-                            : `Cravado! Agora é torcer pelo ${cravado} no sorteio.`}
-                    </p>
+                    <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
+                        <p aria-live="polite" className="text-sm text-tinta-suave">
+                            {cravado === null
+                                ? 'Experimente: toque no número que você acha que vai sair.'
+                                : 'Isto é só um exemplo: nada foi comprado.'}
+                        </p>
+                        {cravado !== null && (
+                            <ButtonLink href="/rifas" variant="azul" compacto>
+                                Escolher numa rifa
+                            </ButtonLink>
+                        )}
+                    </div>
                 </div>
             </Ticket>
             {cravado !== null && (
@@ -64,7 +73,7 @@ function BilheteDemo() {
                     aria-hidden="true"
                     className="carimbo pointer-events-none absolute -top-5 right-4 z-10 rotate-[-7deg] rounded-tile border-[3px] border-grafite bg-accent px-3 py-1 font-display-wide text-2xl text-grafite sm:-top-7 sm:right-24 sm:text-3xl"
                 >
-                    Cravei o {cravado}!
+                    Meu palpite: {formatarNumero(cravado, NUMEROS.length)}
                 </p>
             )}
         </div>

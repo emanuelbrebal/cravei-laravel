@@ -9,8 +9,8 @@ class NumeroInexistente extends CompraException
     {
         parent::__construct(
             count($numeros) === 1
-                ? "A cota {$numeros[0]} não existe nesta rifa."
-                : 'Alguma das cotas selecionadas não existe nesta rifa.'
+                ? "O número {$numeros[0]} não existe nesta rifa."
+                : 'Algum dos números escolhidos não existe nesta rifa.'
         );
     }
 }

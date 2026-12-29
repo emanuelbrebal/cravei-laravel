@@ -69,7 +69,9 @@ class ComprarNumeros
 
             $vendidos = $linhas->where('comprado', true)->pluck('descricao')->map(fn ($d) => (int) $d)->values()->all();
             if ($vendidos !== []) {
-                throw new NumeroIndisponivel($vendidos);
+                $meus = $linhas->where('comprador_id', $comprador->getKey())->pluck('descricao')->map(fn ($d) => (int) $d)->values()->all();
+
+                throw new NumeroIndisponivel($vendidos, $rifa->qtd_num, $meus);
             }
 
             Numero::whereIn('id', $linhas->modelKeys())->update([
@@ -92,24 +94,24 @@ class ComprarNumeros
     private function normalizar(array $numeros): array
     {
         if ($numeros === []) {
-            throw new SelecaoInvalida('Selecione ao menos uma cota.');
+            throw new SelecaoInvalida('Escolha ao menos um número.');
         }
 
         if (count($numeros) > self::MAX_NUMEROS_POR_COMPRA) {
-            throw new SelecaoInvalida('Você pode comprar no máximo '.self::MAX_NUMEROS_POR_COMPRA.' cotas por vez.');
+            throw new SelecaoInvalida('Você pode comprar no máximo '.self::MAX_NUMEROS_POR_COMPRA.' números por vez.');
         }
 
         $inteiros = [];
         foreach ($numeros as $numero) {
             $ehInteiro = is_int($numero) || (is_string($numero) && preg_match('/^\d+$/', trim($numero)) === 1);
             if (! $ehInteiro) {
-                throw new SelecaoInvalida('As cotas selecionadas devem ser números inteiros.');
+                throw new SelecaoInvalida('Os números escolhidos devem ser inteiros.');
             }
             $inteiros[] = (int) $numero;
         }
 
         if (count(array_unique($inteiros)) !== count($inteiros)) {
-            throw new SelecaoInvalida('Há cotas repetidas na seleção.');
+            throw new SelecaoInvalida('Há números repetidos na escolha.');
         }
 
         sort($inteiros);

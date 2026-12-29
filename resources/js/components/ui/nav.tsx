@@ -1,7 +1,8 @@
-import { Link, router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { Ticket } from 'lucide-react';
 
 import { ButtonLink } from '@/components/ui/button';
+import { sair } from '@/lib/navegacao';
 import type { AuthUser } from '@/types';
 
 export default function Nav({ user }: { user: AuthUser | null }) {
@@ -44,11 +45,7 @@ export default function Nav({ user }: { user: AuthUser | null }) {
                         </Link>
                     )}
                     {user ? (
-                        <button
-                            type="button"
-                            onClick={() => router.post('/logout')}
-                            className={link}
-                        >
+                        <button type="button" onClick={sair} className={link}>
                             Sair
                         </button>
                     ) : (

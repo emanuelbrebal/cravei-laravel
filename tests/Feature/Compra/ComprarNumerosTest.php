@@ -47,7 +47,7 @@ it('recusa número já vendido e não grava nenhum da mesma compra', function ()
         $this->fail('Deveria lançar NumeroIndisponivel');
     } catch (NumeroIndisponivel $e) {
         expect($e->numeros)->toBe([5])
-            ->and($e->getMessage())->toBe('A cota 5 já foi vendida.');
+            ->and($e->getMessage())->toBe('O 005 já foi vendido.');
     }
 
     expect(Numero::where('comprador_id', $bia->id)->count())->toBe(0)
@@ -82,9 +82,9 @@ it('recusa seleção inválida', function (array $numeros, string $mensagem) {
 
     expect(Numero::where('comprado', true)->count())->toBe(0);
 })->with([
-    'lista vazia' => [[], 'Selecione ao menos uma cota.'],
+    'lista vazia' => [[], 'Escolha ao menos um número.'],
     'mais de 20' => [range(1, 21), 'no máximo 20'],
-    'repetidos' => [[3, 3], 'repetidas'],
+    'repetidos' => [[3, 3], 'repetidos'],
     'não numérico' => [['abc'], 'inteiros'],
     'decimal' => [[1.5], 'inteiros'],
     'texto com decimal' => [['1.5'], 'inteiros'],

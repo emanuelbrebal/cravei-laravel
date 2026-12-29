@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\RifaDeRetorno;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +18,7 @@ class AuthenticatedSessionController extends Controller
         // `?papel=` só pré-seleciona o papel na tela de cadastro; não afeta o login.
         return Inertia::render('auth/login', [
             'papel' => $request->query('papel'),
+            'rifa' => RifaDeRetorno::resumo($request),
         ]);
     }
 
@@ -27,6 +29,10 @@ class AuthenticatedSessionController extends Controller
         }
 
         $request->session()->regenerate();
+
+        if ($rifa = RifaDeRetorno::buscar($request)) {
+            return redirect()->route('rifas.show', $rifa);
+        }
 
         return redirect()->intended(route('rifas.index'));
     }

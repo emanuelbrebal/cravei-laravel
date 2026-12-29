@@ -26,7 +26,8 @@ class HandleInertiaRequests extends Middleware
             'demo' => (bool) config('demo.enabled'),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
-                'numeros_indisponiveis' => fn () => $request->session()->get('numeros_indisponiveis', []),
+                'numeros_comprados' => fn () => $request->session()->get('numeros_comprados', []),
+                'entrou' => fn () => $request->session()->get('entrou'),
             ],
             'auth' => [
                 'user' => $this->authUser($request),

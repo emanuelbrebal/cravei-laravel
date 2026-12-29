@@ -23,7 +23,7 @@ export default function RifasIndex({ rifas }: { rifas: Paginado<RifaResumo> }) {
                     }
                 />
             ) : (
-                <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid gap-4">
                     {rifas.data.map((rifa) => (
                         <li key={rifa.id} className="relative">
                             <RifaCard rifa={rifa} />
@@ -33,7 +33,7 @@ export default function RifasIndex({ rifas }: { rifas: Paginado<RifaResumo> }) {
             )}
 
             {rifas.last_page > 1 && (
-                <nav aria-label="Paginação" className="mt-10 flex flex-wrap justify-center gap-2">
+                <nav aria-label="Paginação" className="mt-8 flex flex-wrap justify-center gap-2">
                     {rifas.links.map((link, i) =>
                         link.url ? (
                             <Link
