@@ -26,7 +26,9 @@ Este foi o meu primeiro projeto full stack, feito no começo do estágio com Lar
 
 1. Criar uma rifa com título, prêmio, foto, preço, quantidade de números (de 1 a 1.000) e data e hora do sorteio. Os números são gerados na criação.
 2. Acompanhar em **Minhas rifas** o que foi vendido, a data do sorteio e o total arrecadado (fictício).
-3. Ativar ou desativar cada rifa (desativar pede confirmação). Só rifas ativas aparecem para os compradores.
+3. Ver quem comprou cada número, buscando pelo número ou pelo nome.
+4. Editar a rifa. A quantidade de números nunca muda; preço e prêmio travam na primeira venda.
+5. Ativar ou desativar cada rifa (desativar pede confirmação). Só rifas ativas aparecem para os compradores.
 
 Qualquer pessoa pode se cadastrar escolhendo um dos dois papéis.
 
@@ -62,6 +64,8 @@ As telas do comprador têm formato de app em qualquer largura: uma coluna de 460
 | Minhas cotas | [ver](docs/screenshots/09-minhas-cotas-desktop.png) | [ver](docs/screenshots/09-minhas-cotas-mobile.png) |
 | Minhas rifas | [ver](docs/screenshots/10-minhas-rifas-desktop.png) | [ver](docs/screenshots/10-minhas-rifas-mobile.png) |
 | Criar rifa | [ver](docs/screenshots/11-criar-rifa-desktop.png) | [ver](docs/screenshots/11-criar-rifa-mobile.png) |
+| Compradores | [ver](docs/screenshots/12-compradores-desktop.png) | [ver](docs/screenshots/12-compradores-mobile.png) |
+| Editar rifa | [ver](docs/screenshots/13-editar-rifa-desktop.png) | [ver](docs/screenshots/13-editar-rifa-mobile.png) |
 
 </details>
 
@@ -69,7 +73,7 @@ As telas do comprador têm formato de app em qualquer largura: uma coluna de 460
 
 - **Compra segura sob concorrência.** A Action `ComprarNumeros` roda numa transação, trava as linhas pedidas com `SELECT ... FOR UPDATE` sempre em ordem crescente (o que evita deadlock entre compras que se sobrepõem) e só então confere se algum número já tem dono. Por baixo, uma chave única `(id_rifa, descricao)` impede número duplicado. A compra é tudo ou nada.
 - **Teste de concorrência de verdade.** O grupo `concurrency` do Pest dispara processos PHP em paralelo contra o PostgreSQL disputando o mesmo número e só passa se exatamente uma compra vencer. Os cenários repetem até 20 vezes para pegar intermitência.
-- **Autorização por Policies.** Só instituição cria rifa e só a dona ativa ou desativa a dela. O login tem limite de 5 tentativas por minuto.
+- **Autorização por Policies.** Só instituição cria rifa, e só a dona edita, ativa, desativa e vê os compradores da dela. Do comprador sai apenas o nome. O login tem limite de 5 tentativas por minuto.
 - **Identidade "bilhete".** Cada rifa é um bilhete com picote e canhoto numerado. Os tokens (cores, tipografia, raios, sombras) ficam num único `@theme` do Tailwind 4, e o componente `Ticket` recorta o picote com máscara CSS.
 - **Acessível por padrão.** Contraste mínimo de 4,95:1, estados da grade que não dependem só de cor (risco, ✕, ✓, anel), foco visível, alvos de toque de 44 px, `prefers-reduced-motion` respeitado e nenhuma rolagem horizontal de 320 a 1366 px, nem com a letra em 150%.
 - **O voltar do celular não perde nada.** Com uma folha aberta, voltar só fecha a folha. A escolha de números e o rascunho da rifa sobrevivem a sair da tela e a recarregar.
