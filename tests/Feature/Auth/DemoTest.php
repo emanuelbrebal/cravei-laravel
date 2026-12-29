@@ -19,6 +19,13 @@ it('entra na conta demo de cada papel com um clique', function (string $papel, s
     ['organizador', 'rifas.minhas'],
 ]);
 
+it('diz em que conta a pessoa entrou, só na primeira tela', function () {
+    $this->post('/demo/comprador');
+
+    $this->get('/rifas')->assertInertia(fn ($page) => $page->where('flash.entrou', auth()->user()->name));
+    $this->get('/rifas')->assertInertia(fn ($page) => $page->where('flash.entrou', null));
+});
+
 it('não existe com APP_DEMO desligado nem para outro papel', function () {
     $this->post('/demo/admin')->assertNotFound();
 

@@ -20,6 +20,7 @@ class DemoLoginController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->flash('entrou', $user->name); // a pessoa não escolheu a conta: a tela diz qual é
 
         if ($rifa = RifaDeRetorno::buscar($request)) {
             return redirect()->route('rifas.show', $rifa);

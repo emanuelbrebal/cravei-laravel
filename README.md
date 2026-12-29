@@ -162,7 +162,7 @@ Com `APP_DEMO=true`, os botões da página inicial entram direto na conta demo e
 ## Testes e CI
 
 ```bash
-./vendor/bin/pest --exclude-group=concurrency   # testes rápidos (139)
+./vendor/bin/pest --exclude-group=concurrency   # testes rápidos (145)
 ./vendor/bin/pest --group=concurrency           # compras simultâneas contra o Postgres
 ./vendor/bin/pint --test                         # estilo PHP
 npm test                                         # Vitest (grade, faixas, folha, escolha, landing)
