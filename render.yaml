@@ -1,0 +1,43 @@
+# Demonstração no Render (free) com banco no Neon. Passo a passo em docs/DEPLOY.md.
+services:
+  - type: web
+    name: cravei-demo
+    runtime: docker
+    plan: free
+    region: virginia # crie o projeto do Neon em us-east-1, ao lado
+    branch: main
+    healthCheckPath: /up
+    envVars:
+      - key: PORT # a imagem usa 8080; o padrão do Render seria 10000
+        value: "8080"
+      - key: APP_NAME
+        value: Cravei
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_DEMO # apaga e recria os dados a cada boot
+        value: "true"
+      - key: APP_LOCALE
+        value: pt_BR
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+      # Preenchidas no painel; nunca versionar os valores.
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: DB_URL # pooled (host com -pooler): tráfego do app
+        sync: false
+      - key: DB_URL_UNPOOLED # direta: migrações e demo:reset
+        sync: false

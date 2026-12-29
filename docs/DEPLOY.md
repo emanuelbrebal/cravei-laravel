@@ -2,11 +2,11 @@
 
 ## 1. Banco no Neon
 1. Crie a conta em neon.tech e um projeto (região próxima da do Render).
-2. Em **Connect**, copie a *connection string* (termina com `?sslmode=require`). Ela é um segredo: cole só no Render.
+2. Em **Connect**, copie as duas *connection strings*: a **pooled** (host com `-pooler`) e a **direta** (sem o sufixo). São segredos: cole só no Render.
 
 ## 2. Serviço no Render
 1. Crie a conta em render.com e conecte o GitHub.
-2. **New → Web Service** → repositório `acao-entre-amigos-laravel`, branch `main`.
+2. **New → Web Service** → repositório `cravei-laravel`, branch `main`.
 3. Language: **Docker**. Instance type: **Free**.
 4. Em **Health Check Path**, use `/up`.
 5. Em **Environment**, preencha:
@@ -21,7 +21,8 @@
 | `APP_LOCALE` | `pt_BR` |
 | `LOG_CHANNEL` | `stderr` |
 | `DB_CONNECTION` | `pgsql` |
-| `DB_URL` | a connection string do Neon |
+| `DB_URL` | a connection string pooled do Neon |
+| `DB_URL_UNPOOLED` | a connection string direta do Neon |
 | `SESSION_DRIVER` | `database` |
 | `SESSION_SECURE_COOKIE` | `true` |
 | `CACHE_STORE` | `database` |
